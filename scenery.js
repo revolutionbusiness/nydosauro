@@ -1,6 +1,6 @@
 /* Obstacles and foreground artwork. */
 const WorldArt=(()=>{
-  const {set,gradient,p,line,oval,at,shine,glow,shadow,gem,ink,white,gold}=Art;
+  const {set,gradient,p,line,oval,at,shine,glow,shadow,ink,white,gold}=Art;
   const tau=Math.PI*2;
   const pathLeaf='M0 0Q-25 -18 -19 -45L-7 -40 -18 -51Q-12 -74 0 -86Q21 -60 22 -41L10 -29 22 -34Q25 -17 0 0Z';
   function leaf(x,y,scale,rot,color='#19bc66',dark='#077575',detail=false){
@@ -92,7 +92,7 @@ const WorldArt=(()=>{
       for(let j of [-1,1]){oval(j*16,-44,7,4,'#ff773a');oval(j*16-1,-44,4,3,'#fff689')}
       p('M-22 -14L-22 -25Q0 -32 22 -25L23 -14Z',ink);
       p('M-19 -25L-15 -16 -8 -27ZM9 -27L15 -16 20 -25Z',white);
-      line('M-35 -4H35',gold,6);gem(0,-73,11,t);
+      line('M-35 -4H35',gold,6);line('M-16 -75L0 -67 16 -75',gold,4);
     })
   }
   function rock(t,f,dist){
@@ -251,7 +251,6 @@ const WorldArt=(()=>{
     }
   }
   function obstacle(ob,x,y,s,t,v,f,dx){
-    if(ob.broken)return;
     const variant=ob.variant||0;
     at(x,y,s*(ob.sx||1),0,()=>{
       if(ob.type==='bridge'){bridge(0,0,dx,t,v,variant&16?'#af748b':'#df8341');return}

@@ -1,15 +1,16 @@
 /* Side-scrolling renderer. Sprites and collision logic share a world coordinate system. */
 const View=(()=>{
-  const {set,gradient,p,line,oval,at,shine,glow,shadow,gem,fruit,egg,dino,ink,gold,white}=Art;
+  const {set,gradient,p,line,oval,at,shine,glow,shadow,dino,ink,gold,white}=Art;
   const {terrain,obstacle,bush,flower,corner,palm,leaf,plant}=WorldArt;
   const canvas=document.getElementById('world');
-  const c=canvas.getContext('2d',{alpha:false,desynchronized:true});
+  // Present complete frames. Front-buffer rendering can expose a partial repaint.
+  const c=canvas.getContext('2d',{alpha:false});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scenes=new Map(),panoramas=new Map();
-  let width,height,floor,px,scale,dpr,portrait=false,quality=1;
+  let width,height,floor,px,scale,dpr,sx,sy,portrait=false,quality=1;
   let earth,landSeed=0;
   let previous=0,current=0,fade=1,ground=null,groundStage=-1,stageStart=0,previousStart=0;
-  let particles=[],popups=[],shake=0;
+  let particles=[],shake=0;
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
   function backdrop(i){
     if(i<0||i>=Nyd.islands.length)return;
@@ -37,6 +38,7 @@ const View=(()=>{
     portrait=w<=h;
     scale=Math.min(h/650,w/686);
     width=w/scale;height=h/scale;
+    sx=canvas.width/width;sy=canvas.height/height;
     floor=height*(portrait?.69:.727);
     px=Math.min(width*.225,315);
     set(c);
@@ -87,7 +89,7 @@ const View=(()=>{
   function reset(){
     landSeed=Math.random()*500;
     for(const key of panoramas.keys())if(key!==0)panoramas.delete(key);
-    particles=[];popups=[];shake=0;
+    particles=[];shake=0;
     previous=0;current=0;stageStart=0;fade=1;
     backdrop(0);backdrop(1);
   }
@@ -95,36 +97,52 @@ const View=(()=>{
     if(reduced)return;
     for(let j=0;j<amount;j++){
       const angle=Math.random()*Math.PI*2;
-      const duration=.24+Math.random()*.46;
+      const duration=kind==='dust'?.12+Math.random()*.12:.19+Math.random()*.28;
       particles.push({x,y,vx:Math.cos(angle)*(40+Math.random()*180)-70,vy:kind==='dust'?-Math.random()*84:Math.sin(angle)*160-58,
         life:duration,duration,r:3+Math.random()*7,kind,color:j%3===0?white:color});
     }
   }
-  function pop(label,x,y,color=white){popups.push({label,x,y,life:.84,color})}
-  function effect(type,game,arg,val){
+  function effect(type,game){
     const y=floor-game.y;
-    if(type==='transform'){popups=[];particles=[];shake=0}
+    if(type==='transform'){particles=[];shake=0}
     if(type==='evolve'&&!game.form.elite)backdrop(game.island+1);
     if(type==='resume')spawn('spark',px,y-50,12,gold);
-    if(type==='block'||type==='end'){
+    if(type==='end'){
       shake=reduced?0:.28;
-      spawn('spark',px+31,y-32,26,type==='block'?'#69efff':'#fc8651');
+      spawn('spark',px+31,y-32,26,'#fc8651');
     }
-    if(type==='guard')spawn('spark',px,y-60,18,'#60fffe');
-    if(type==='take'){
-      const u=px+arg.x-game.pos,v=floor-arg.y;
-      spawn('spark',u,v,arg.type==='gem'?5:15,'#ffde45');
-      if(arg.type!=='gem')pop('+'+val+' XP',px+124,y-149,'#ffee57');
-    }
-    if(type==='land'||type==='jump')spawn('dust',px-10,y-2,7,'#ffecbe');
+    if(type==='land'||type==='jump')spawn('dust',px-10,y-2,4,'#ffecbe');
   }
-  // Size the landscape once. Blend the far edges into one continuous panorama
-  // so there is no reflected copy of a waterfall or a mountain at the join.
+  const ready=img=>img?.complete!==false&&img?.naturalWidth>0;
+  // Bake depth once per panorama. A reduced copy gives soft focus on browsers
+  // without Canvas filters. All gameplay sprites are drawn later at full detail.
+  function depth(tile,i){
+    const w=tile.width,h=tile.height;
+    const soft=document.createElement('canvas');
+    const k=Math.min(.65,.22/sx);
+    soft.width=Math.ceil(w*k);soft.height=Math.ceil(h*k);
+    const b=soft.getContext('2d',{alpha:false});
+    b.imageSmoothingQuality='high';
+    b.drawImage(tile,0,0,soft.width,soft.height);
+    const g=tile.getContext('2d');
+    g.save();
+    g.imageSmoothingQuality='high';
+    g.drawImage(soft,0,0,w,h);
+    const night=[2,10,14,15,16,17,18].includes(i);
+    const color=night?'#7089b4':'#d6eeff';
+    const haze=g.createLinearGradient(0,0,0,h);
+    haze.addColorStop(0,color+'0a');
+    haze.addColorStop(.4,color+'1b');
+    haze.addColorStop(.73,color+'56');
+    haze.addColorStop(1,color+'99');
+    g.fillStyle=haze;g.fillRect(0,0,w,h);
+    g.restore()
+  }
+  // Blend the edges on the distant layer only, before adding any moving objects.
   function prepareSky(i){
     const img=backdrop(i);
-    if(!img?.naturalWidth)return;
-    const ratio=scale*dpr;
-    const h=Math.ceil(floor*ratio),w=Math.ceil(Math.max(canvas.width,h*1.93/.88));
+    if(!ready(img))return;
+    const h=Math.ceil(floor*sy)+2,w=Math.ceil(Math.max(canvas.width*1.12,h*2/.88));
     const seam=Math.round(w*.095);
     const tile=document.createElement('canvas'),end=document.createElement('canvas');
     tile.width=w;tile.height=h;end.width=seam;end.height=h;
@@ -136,35 +154,31 @@ const View=(()=>{
     fadeEdge.addColorStop(0,'#fff');fadeEdge.addColorStop(1,'#fff0');
     e.fillStyle=fadeEdge;e.fillRect(0,0,seam,h);
     g.drawImage(end,0,0);
-    if(portrait){
-      const mist=g.createLinearGradient(0,h*.6,0,h);
-      mist.addColorStop(0,'#fff0');mist.addColorStop(1,'#ecffff39');
-      g.fillStyle=mist;g.fillRect(0,h*.6,w,h*.4)
-    }
+    depth(tile,i);
     const sky={tile,span:w-seam};
     panoramas.set(i,sky);return sky
   }
   function skyImage(i,pos,alpha){
     const sky=panoramas.get(i)||prepareSky(i);
     if(!sky)return;
-    const {tile,span}=sky,ratio=scale*dpr;
+    const {tile,span}=sky;
     let shift=portrait?tile.width*(i===0?.675:.29):Math.max(0,(tile.width-canvas.width)*.48);
     // The distant layer drifts at a different rate as each part of the course opens up.
-    shift+=(pos+156*Math.sin(pos/1760)+374*Math.sin(pos/3920))*ratio*(portrait?.114:.073);
+    shift+=(pos+156*Math.sin(pos/1760)+374*Math.sin(pos/3920))*sx*(portrait?.061:.046);
     c.save();c.globalAlpha=alpha;
-    c.scale(1/ratio,1/ratio);
-    for(let x=-(shift%span);x<canvas.width;x+=span){
-      const start=Math.max(0,Math.floor(-x));
-      const w=Math.min(span+1,Math.ceil(canvas.width-x))-start;
-      c.drawImage(tile,start,0,w,tile.height,x+start,0,w,tile.height)
+    c.scale(1/sx,1/sy);
+    // Sample at subpixel precision, joining the strips on exact pixel boundaries.
+    // No uncovered column or double alpha at a wrap, even during a crossfade.
+    let start=((shift%span)+span)%span;
+    for(let x=0;x<canvas.width;){
+      const w=Math.min(Math.ceil(span-start),canvas.width-x);
+      c.drawImage(tile,start,0,w,tile.height,x,0,w,tile.height);
+      x+=w;start=start+w-span
     }
     c.restore()
   }
   function background(stage,pos,t,dt,home){
-    if(!backdrop(current)?.naturalWidth||shake>0){
-      c.fillStyle='#82d5f7';c.fillRect(0,0,width,height)
-    }
-    if(stage!==current && backdrop(stage).naturalWidth){
+    if(stage!==current && ready(backdrop(stage))){
       previous=current;current=stage;fade=0;previousStart=stageStart;stageStart=pos;
       for(const key of scenes.keys())if(key!==0&&key!==previous&&Math.abs(key-current)>1)scenes.delete(key)
     }
@@ -184,20 +198,9 @@ const View=(()=>{
       else oval(x,y,r*1.6,r*.57,stage===3?'#ffcadd':j%4===0?'#d3fa66':'#ffffc6',null,0,j+t)
     }
     c.globalAlpha=1;
-    if(home||stage===0||[1,6,12].includes(stage)){
-      if(home){
-        palm(6,floor,portrait?.69:.91,-1,t);
-        palm(width-4,floor,portrait?.65:.83,1,t+.6);
-      }else{
-        const scroll=pos*.31;
-        for(let slot=Math.floor((scroll-160)/1050);slot*1050<scroll+width+160;slot++){
-          const r=noise(slot+landSeed);
-          const x=(slot+.08+r*.78)*1050-scroll;
-          if(x< -140||x>width+140)continue;
-          c.globalAlpha=.12+.8*clamp((Math.abs(x-px)-75)/170,0,1);
-          palm(x,floor,.45+r*.29,r>.5?1:-1,t+r);c.globalAlpha=1
-        }
-      }
+    if(home){
+      palm(6,floor,portrait?.69:.91,-1,t);
+      palm(width-4,floor,portrait?.65:.83,1,t+.6);
     }
     if(fade===1&&previous!==current){panoramas.delete(previous);previous=current}
   }
@@ -222,19 +225,21 @@ const View=(()=>{
       ground=terrain(f,Math.min(1.7,scale*dpr));
       groundStage=f.stage;set(c)
     }
-    c.fillStyle=earth;
-    c.fillRect(0,floor,width,holes.length?height-floor:26);
     if(holes.length){
+      c.fillStyle=earth;
+      c.fillRect(0,floor,width,height-floor);
       c.save();c.beginPath();
       let left=0;
       for(const h of holes){
-        c.rect(left,0,h.x-h.w-left,height);
-        left=h.x+h.w;
+        const edge=clamp(h.x-h.w,0,width);
+        if(edge>left)c.rect(left,0,edge-left,height);
+        left=Math.max(left,clamp(h.x+h.w,0,width))
       }
-      c.rect(left,0,width-left,height);c.clip();
+      if(left<width)c.rect(left,0,width-left,height);
+      c.clip();
     }
-    if(height-floor>390){c.fillStyle='#0a223e';c.fillRect(0,floor+390,width,height)}
     const lush=[0,1,3,5,6,9,10,12,13,19].includes(f.stage);
+    c.globalAlpha=home?1:.58;
     for(let j=0;j<2;j++){
       const period=j?520:385;
       const scroll=pos*(j?.76:.53)+j*180;
@@ -242,7 +247,7 @@ const View=(()=>{
         const r=noise(slot+f.stage*67+landSeed+j*17);
         const x=(slot+r*.76)*period-scroll;
         if(x< -150||x>width+110)continue;
-        const k=.74+.49*noise(slot+j*13+landSeed);
+        const k=(.74+.49*noise(slot+j*13+landSeed))*(home?1: lush?.67:.43);
         sprite('green'+f.stage+'-'+j,x-80*k,floor-90*k,208*k,120*k,()=>{
           if(!lush){
             for(let q=0;q<5;q++)leaf(80+12*q,106,.24+.35*(q%3),-.8+q*.5,f.grass,f.shade)
@@ -253,6 +258,7 @@ const View=(()=>{
         },208,120);
       }
     }
+    c.globalAlpha=1;
     for(let x=-(pos%960);x<width;x+=960)c.drawImage(ground,x-.6,floor-18,961.2,410);
     if(holes.length)c.restore();
     // Lush near-camera leaves frame the menu, then scroll along with the player.
@@ -276,7 +282,7 @@ const View=(()=>{
       }
     }
   }
-  function effects(dt,t){
+  function effects(dt){
     for(let i=particles.length-1;i>=0;i--){
       const b=particles[i];b.life-=dt;
       if(b.life<=0){particles.splice(i,1);continue}
@@ -284,13 +290,6 @@ const View=(()=>{
       c.globalAlpha=b.life/b.duration;
       if(b.kind==='dust')oval(b.x,b.y,b.r*1.3,b.r,b.color);
       else shine(b.x,b.y,b.r,b.color)
-    }
-    for(let i=popups.length-1;i>=0;i--){
-      const q=popups[i];q.life-=dt;q.y-=dt*65;
-      if(q.life<=0){popups.splice(i,1);continue}
-      c.globalAlpha=clamp(q.life*4,0,1);
-      c.font='30px Lilita';c.textAlign='center';c.lineWidth=7;c.strokeStyle=ink;c.fillStyle=q.color;
-      c.strokeText(q.label,q.x,q.y);c.fillText(q.label,q.x,q.y)
     }
     c.globalAlpha=1;
   }
@@ -302,13 +301,6 @@ const View=(()=>{
     dino(x,y,size,form.stage,t,0,0,'idle',form.elite);
     const ox=width*(portrait?.78:.785);
     at(ox,y,portrait?1.34:1.39,0,()=>plant(t));
-    const gap=Math.min(width*.064,80);
-    for(let j=-2;j<=2;j++){
-      const gx=width*.505+j*gap;
-      const arcHeight=portrait?Math.min(350,height*.30):196;
-      const gy=floor-arcHeight+(.98-Math.cos(j*.7))*(portrait?85:64);
-      gem(gx,gy+4*Math.sin(t*3+j*.8),portrait?23:19,t+j);
-    }
   }
   // Only the moving body is lit. Preserve its alpha so the scenery stays visible.
   let aura;
@@ -401,45 +393,55 @@ const View=(()=>{
     title(heading,above,n*(height>width*1.35?.084:.07)*(1+bounce),gold);
     c.globalAlpha=ease*smooth((u-.64)/.08);
     title('LV '+(f.level+1)+' · '+f.trait,below,n*.055,white);
-    title(gate?f.place:Nyd.power(f.level),below+n*.063,n*.039,'#a5f8ff');
+    title(gate?f.place+'  ·  '+f.encounter.title:Nyd.MIDPOINT+' XP  ·  '+f.place,below+n*.063,n*.039,'#a5f8ff');
     c.restore()
   }
   function playScene(game,mode,t,death,dt,pos,fraction){
-    const visible=game.obstacles.filter(o=>o.x-pos>-px-160&&o.x-pos<width-px+180);
-    groundPaint(game.form,pos,visible.filter(o=>o.type==='bridge').map(o=>({x:px+o.x-pos,w:o.w})),false,t);
-    for(const ob of visible)obstacle(ob,px+ob.x-pos,floor+1,1,t+ob.seed,game.speed,game.form,ob.x-pos);
-    for(const item of game.loot){
-      const x=px+item.x-pos;
-      if(x<-38||x>width+38)continue;
-      const y=floor-item.y+Math.sin(t*4+item.offset)*3.2;
-      if(item.type==='gem')sprite(portrait?'gemP':'gemL',x-38,y-38,76,76,()=>gem(38,38,portrait?19:16,0));
-      else at(x,y,1.08,.1*Math.sin(t*3),()=>item.type==='fruit'?fruit(t):egg())
+    const now=game.stageTime+fraction;
+    const visible=[],holes=[];
+    for(const ob of game.obstacles){
+      const dx=ob.x-pos,left=ob.arrival-now;
+      if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
+      visible.push(ob);
+      if(!ob.h)holes.push({x:px+dx,w:ob.w})
+    }
+    groundPaint(game.form,pos,holes,false,t);
+    for(const ob of visible){
+      const dx=ob.x-pos;
+      if(ob.special)Hazards.draw(ob,px,floor,dx,ob.arrival-now,t,width);
+      else obstacle(ob,px+dx,floor+1,1,t+ob.seed,game.speed,game.form,dx)
     }
     if(game.morph){transform(game,t);return}
-    const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge';
+    const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge'||
+      (game.hit===game.form.encounter.type&&!game.form.encounter.h);
     const air=game.air?Math.min(game.air+fraction,Nyd.JUMP):0;
     const altitude=air?Nyd.height(air):0;
     const y=floor-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
     if(!pit)shadow(px,floor+2,(1-altitude/340)*52);
-    if(game.guards){
-      const r=73+Math.sin(5*t)*2;
-      sprite('guard',px-104,y-154,208,208,()=>glow(104,104,102,'#47ecff9c'));
-      oval(px,y-50,r,r,'#50eaff21','#8ffaff',3.3);
-      if(game.guards>1)oval(px,y-50,r+6,r+6,null,'#fff479',2.4);
-      shine(px+r*.62,y-50-r*.72,9);
-    }
     const size=(portrait?.99:.86)/(1+game.level*.0043);
     dino(px,y+2,size,game.island,t,pos*.044,air,hit?'hit':'run',game.form.elite);
-    effects(dt,t)
+    effects(dt)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
     const fraction=mode==='run'&&!game.morph?residual:0;
     const pos=game.pos+game.speed*fraction;
     if(!home)t=game.time+fraction;
-    c.setTransform(scale*dpr,0,0,scale*dpr,0,0);
+    // Replace every device pixel before any world transforms, clips or overlays.
+    c.setTransform(1,0,0,1,0,0);
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    c.fillStyle='#09243e';c.fillRect(0,0,canvas.width,canvas.height);
+    if(!ready(backdrop(current))){
+      c.fillStyle='#82d5f7';c.fillRect(0,0,canvas.width,Math.ceil(floor*sy)+2)
+    }
+    c.setTransform(sx,0,0,sy,0,0);
     set(c);
-    if(shake>0){shake=Math.max(0,shake-dt);c.translate(Math.sin(t*94)*shake*16,Math.cos(t*115)*shake*12)}
+    if(shake>0){
+      shake=Math.max(0,shake-dt);
+      const zoom=1+shake*32/Math.min(width,height);
+      c.translate(width*(1-zoom)/2+Math.sin(t*94)*shake*16,height*(1-zoom)/2+Math.cos(t*115)*shake*12);
+      c.scale(zoom,zoom)
+    }
     background(home?0:game.island,home?0:pos,t,dt,home);
     if(home){groundPaint(Nyd.islands[0],0,[],true,t);opening(save,t)}
     else playScene(game,mode,t,death,dt,pos,fraction)

@@ -13,7 +13,7 @@
   }
   const game=new Nyd.Runner(save,event);
   let mode='home',last=performance.now(),t=0,death=0,acc=0;
-  let previousNotice=0,noticeTimer;
+  let noticeTimer;
   const previousHud={};
   const soundTrack=new Audio('assets/brezza.mp3');
   soundTrack.preload='none';soundTrack.loop=true;soundTrack.volume=.43;
@@ -80,7 +80,7 @@
   }
   function hideNotice(){clearTimeout(noticeTimer);$('notice').classList.remove('show')}
   function notify(s,big,sub=''){
-    hideNotice();previousNotice=game.time;
+    hideNotice();
     $('noticeTop').textContent=s;$('noticeBig').textContent=big;$('noticeSub').textContent=sub;
     const el=$('notice');
     el.classList.add('show');
@@ -96,44 +96,32 @@
     const h=previousHud,f=game.form,level=game.level;
     const s=game.completed?-1:Math.ceil(game.remaining-1e-8);
     if(level!==h.level)$('level').textContent='LV '+(level+1);
-    if(game.gained!==h.xp)$('xp').textContent=game.gained+' XP';
-    if(game.meters!==h.m)$('distance').textContent=game.meters+' m';
-    if(level!==h.level||h.charge!==game.charge||h.guards!==game.guards){
-      $('charge').textContent=game.guards?'Scudo × '+game.guards:game.charge+' / '+f.cost;
-      h.charge=game.charge;h.guards=game.guards
+    const xp=game.completed?game.gained:game.xp;
+    if(xp!==h.xp||h.endless!==game.completed){
+      $('xp').textContent=game.completed?xp+' XP':xp+'/'+Nyd.MIDPOINT+' XP';
+      h.xp=xp;h.endless=game.completed
     }
+    if(game.meters!==h.m)$('distance').textContent=game.meters+' m';
     if(level!==h.level||s!==h.s){
       const clock=s<0?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
       $('stage').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
       h.s=s
     }
-    const progress=f.elite?1:Math.round(game.growth*300)/300;
+    const progress=Math.round(game.growth*300)/300;
     if(progress!==h.progress){
       $('progress').style.transform='scaleX('+progress+')';
       h.progress=progress
     }
-    h.level=level;h.xp=game.gained;h.m=game.meters
+    h.level=level;h.m=game.meters
   }
-  function event(type,arg,value){
-    View.effect(type,game,arg,value);
+  function event(type){
+    View.effect(type,game);
     if(type==='jump')fx(260,840,.2,.08,'triangle');
-    if(type==='take'){
-      const gem=arg.type==='gem';
-      fx(gem?650+game.gems%5*62:730,gem?980:1350,.13,gem?.019:.049)
-    }
     if(type==='transform'){
       hideNotice();score()
     }
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
     if(type==='resume')score();
-    if(type==='guard'){
-      if(game.time-previousNotice>1.3)notify('GEMME RACCOLTE','SCUDO ATTIVO','Ti protegge da un urto');
-      fx(430,1690,.4,.09)
-    }
-    if(type==='block'){
-      fx(1110,92,.35,.15,'triangle');
-      notify('IMPATTO ASSORBITO','SCUDO USATO')
-    }
     if(type==='end'){
       store();state('hit');death=0;
       fx(340,48,.56,.14,'triangle');fx(100,31,.27,.15)
@@ -143,15 +131,15 @@
     bridge:'Salta il ponte prima che le assi cedano.',
     plant:'Salta appena prima della pianta.',
     crab:'Scavalca il granchio con un solo salto.',
-    crystal:'Segui le gemme sopra i cristalli.',
+    crystal:'Salta prima della prima punta di cristallo.',
     magma:'Salta sopra la sfera spinata.',
-    totem:'Punta alla gemma più alta sopra il totem.'
+    totem:'Raggiungi il punto più alto del salto sopra il totem.'
   };
   function results(){
     state('over');
     $('outcome').textContent=game.newRecord?'NUOVO RECORD!':'FINE CORSA';
     $('total').textContent=game.meters+' m';
-    $('stats').textContent='Record '+save.best.m+' m   ·   '+game.gained+' XP   ·   '+game.gems+' gemme';
+    $('stats').textContent='Record '+save.best.m+' m   ·   '+game.gained+' XP   ·   '+game.cleared+(game.cleared===1?' ostacolo':' ostacoli');
     View.portraitDino('finalDino',game.level);
     $('finalLevel').textContent='LV '+(game.level+1)+' · '+game.form.trait;
     const next=Nyd.forms[game.level+1];
@@ -160,14 +148,15 @@
       View.portraitDino('nextDino',next.level);
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
-    $('reason').textContent=next?(tips[game.hit]||'Segui l’arco di gemme per superare l’ostacolo.'):'Hai raggiunto la forma suprema!'
+    $('reason').textContent=game.hit===game.form.encounter.type?game.form.encounter.tip:
+      (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
     state('run');game.reset();View.reset();hud();
     acc=0;last=performance.now();death=0;
     enableAudio();
     game.jump();
-    notify('LIVELLO 1','Raccogli le gemme!',matchMedia('(pointer:coarse)').matches?'Tocca per saltare':'Clicca per saltare')
+    notify('LIVELLO 1','Salta gli ostacoli!','Evolvi dopo 60 secondi')
   }
   function action(){
     if(mode==='home'||mode==='over'){begin();return}

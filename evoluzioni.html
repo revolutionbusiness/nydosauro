@@ -48,8 +48,8 @@ h1{font-size:29px}#stage{margin-top:5px;font-size:14px}
 .tools button{min-height:36px;font-size:14px;padding:6px 10px}
 }
 </style>
-<script src="core.js?v=9"></script>
-<script src="dino.js?v=7"></script>
+<script src="core.js?v=10"></script>
+<script src="dino.js?v=10"></script>
 </head>
 <body>
 <main>
@@ -86,7 +86,7 @@ function select(n){
   document.querySelector('h1').textContent=f.trait;
   $('stage').textContent=(f.stage+1)+' / 20 · '+f.place;
   $('level').textContent='LIVELLO '+(level+1)+' / 40';
-  $('xp').textContent=(Nyd.DURATION/60)+' min per scenario   ·   Scudo ogni '+f.cost+' gemme';
+  $('xp').textContent=(Nyd.DURATION/60)+' min per scenario   ·   Evoluzione a '+Nyd.MIDPOINT+' XP';
   $('slider').value=level+1;$('prev').disabled=level===0;$('next').disabled=level===39;
   if(level===39)stopSequence();
   draw(performance.now())

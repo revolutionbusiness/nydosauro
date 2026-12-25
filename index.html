@@ -14,17 +14,18 @@
   <link rel="icon" type="image/png" href="assets/icona.png">
   <link rel="apple-touch-icon" href="assets/icona.png">
   <link rel="preload" href="assets/lagoon.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script defer src="core.js?v=9"></script>
-  <script defer src="dino.js?v=7"></script>
+  <link rel="stylesheet" href="style.css?v=10">
+  <script defer src="core.js?v=10"></script>
+  <script defer src="dino.js?v=10"></script>
   <script defer src="bestiary.js?v=8"></script>
-  <script defer src="scenery.js?v=9"></script>
-  <script defer src="render.js?v=9"></script>
-  <script defer src="game.js?v=9"></script>
+  <script defer src="scenery.js?v=10"></script>
+  <script defer src="hazards.js?v=10"></script>
+  <script defer src="render.js?v=10"></script>
+  <script defer src="game.js?v=10"></script>
 </head>
 <body>
   <main id="game" data-mode="home" aria-label="Nydosauro">
-    <canvas id="world" aria-label="Clicca o tocca per saltare. Raccogli gemme, frutti e uova per evolverti."></canvas>
+    <canvas id="world" aria-label="Salta gli ostacoli con un clic o un tocco. Evolvi dopo 60 secondi di corsa."></canvas>
     <h1 id="brand"><canvas id="logo" aria-hidden="true"></canvas><span class="sr">NYDOSAURO</span></h1>
 
     <header>
@@ -65,10 +66,6 @@
       </div>
     </header>
     <div id="last" hidden></div>
-    <div id="power" class="glass">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#60e9ff" stroke="#d7fafd" stroke-width="2" d="M3 6L16 2 29 6Q29 23 16 30Q3 23 3 6Z"/><path fill="#078ece" d="M16 5L26 9Q26 21 16 26Z"/></svg>
-      <span id="charge"></span>
-    </div>
     <div id="stage"></div>
     <div id="notice" role="status"><small id="noticeTop"></small><strong id="noticeBig"></strong><span id="noticeSub"></span></div>
     <div id="veil"></div>

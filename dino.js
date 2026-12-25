@@ -34,33 +34,6 @@ const Art = (() => {
     oval(x,y,r,r,g);
   }
   function shadow(x,y,r){oval(x,y,r,Math.min(11,r*.18),'#0c294c45');oval(x,y,r*.75,Math.min(6,r*.12),'#14334e45')}
-  function gem(x,y,r,t=0){
-    at(x,y,r/16,0,()=>{
-      glow(0,0,30,'#ffff7dbb');
-      p('M0 -17L11 -11 15 1 0 17 -15 1 -11 -11Z','#ed7414','#993b16',2.2);
-      p('M0 -16L11 -10 14 0 0 14 -14 0 -11 -10Z','#ffcb13','#fff494',1.8);
-      p('M-14 0L-6 -4 0 14ZM6 -4L14 0 0 14Z','#ff9200');
-      p('M-6 -4L0 -16 6 -4 0 10Z','#fff659');
-      p('M-11 -10L0 -16 -6 -4 -14 0Z',white);
-      line('M-4 9L0 14 4 9','#ffe27a',1.2);
-      shine(-7,-8,4+Math.sin(5*t)*3.5);
-    });
-  }
-  function fruit(t){
-    glow(0,-5,40,'#ffec6eab');
-    p('M1 -10Q-3 -35 20 -29Q17 -12 1 -10Z','#97ed2b',ink,2.4);
-    p('M0 -9Q-19 -15 -15 -27Q1 -29 0 -9Z','#26c766',ink,2.4);
-    p('M-1 -14C19 -23 27 1 10 16Q0 24 -10 16C-31 -5 -17 -21 -1 -14Z',gradient(-15,20,'#ff8366','#ff2565','#b0084e'),ink,3);
-    oval(-7,-6,6,3,'#ffebc1',null,0,-.7);
-    for(let i=0;i<5;i++)oval(-10+i*5,4+i%2*4,1.3,1.9,'#ffdf67');
-    shine(14,-16,6+Math.sin(t*7)*2)
-  }
-  function egg(){
-    glow(0,-4,44,'#fffaae');
-    p('M0 21C-31 21 -15 -24 0 -24S31 21 0 21Z',gradient(-20,21,white,'#ffe88b','#ff851f'),ink,2.7);
-    oval(-8,5,6,7,'#ff652d');oval(8,-6,5,5,'#ff8631');oval(6,15,4,3,'#ff732f');
-    shine(-5,-14,8);
-  }
   const clamp = n=>Math.min(1,Math.max(0,n));
   const blend=(a,b,f)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')';
   // This is a continuous growth rig. Each part retains its previous growth and
@@ -449,5 +422,5 @@ const Art = (() => {
       if(lvl===39){shine(-43,-91,6+breath*3);shine(50,-28,6-breath*3)}
     });
   }
-  return {set,gradient,p,line,oval,at,shine,glow,shadow,gem,fruit,egg,dino,ink,gold,white};
+  return {set,gradient,p,line,oval,at,shine,glow,shadow,dino,ink,gold,white};
 })();
