@@ -73,7 +73,7 @@
     $('distance').textContent=game.meters+' m';
     $('progress').style.transform='scaleX('+(f.elite?1:game.growth)+')';
     $('charge').textContent=game.guards?'Scudo × '+game.guards:game.charge+' / '+f.cost;
-    const s=Math.ceil(game.remaining);
+    const s=Math.ceil(game.remaining-1e-8);
     const clock=game.completed?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
     const title=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
     if($('stage').textContent!==title)$('stage').textContent=title;
@@ -90,8 +90,6 @@
     }
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
     if(type==='evolve'){
-      const l=game.level, f=game.form;
-      if(!f.elite)notify('SCENARIO '+f.stage+' COMPLETATO',f.place,'LV '+(l+1)+' · '+f.trait);
       fx(255,1310,.5,.13,'triangle');fx(920,1800,.5,.08,'sine',.17)
     }
     if(type==='guard'){
@@ -162,7 +160,7 @@
       }else if(mode==='hit'){
         death+=elapsed;if(death>.75)results();
       }
-      View.draw(game,save,mode,t,death,elapsed)
+      View.draw(game,save,mode,t,death,elapsed,acc)
     }
     requestAnimationFrame(frame);
   }

@@ -16,7 +16,7 @@ Premi **GIOCA**. Fai un clic o un tocco in qualsiasi punto del percorso per salt
 | Frutto | 10 XP |
 | Uovo dorato | 30 XP |
 
-Ogni scenario dura **5 minuti di corsa effettiva**. La velocità aumenta nel corso di ogni scenario. La barra verde indica la crescita del drago. Gli XP anticipano la trasformazione, che avviene fra 2 minuti e 15 e 2 minuti e 45, al primo atterraggio sicuro. Il tempo si ferma per l’animazione e riparte automaticamente nello stesso mondo. Allo scadere dei 5 minuti inizia il mondo successivo, con una breve rincorsa libera.
+Ogni scenario dura **3 minuti di corsa effettiva**. La velocità aumenta nel corso di ogni scenario. La barra verde indica la crescita del drago. Gli XP anticipano la trasformazione, che avviene fra 1 minuto e 20 e 1 minuto e 40, al primo atterraggio sicuro. Il tempo si ferma per i 3,2 secondi dell’animazione e riparte automaticamente nello stesso mondo. Allo scadere dei 3 minuti una seconda trasformazione porta al mondo successivo, con una breve rincorsa libera.
 
 A ogni livello aumenta il raggio di raccolta. Le gemme caricano uno scudo che assorbe automaticamente un impatto. La soglia diminuisce durante la crescita e dal livello 20 puoi accumulare due scudi.
 

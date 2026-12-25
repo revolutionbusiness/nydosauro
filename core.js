@@ -1,28 +1,28 @@
 /* Nydosauro · simulation in world units, independent of screen size. */
 const Nyd = (() => {
-  const DURATION=300, TRANSFORM=2.4;
+  const DURATION=180, TRANSFORM=3.2;
   // Biomes, palettes and hazards.
   const table = [
-    [0, 'Cucciolo', 'Laguna smeraldo', 'lagoon', 'abef42 00a475 fff18c ff6b23 90e732', 'pcbtpc'],
-    [35,'Crestafiamma','Vulcano corallo','volcano','ffbe35 f14924 fff990 ff392a ff9741','mtbpm'],
-    [95,'Lunardente','Isole della luna','moon','da8fff 7044ce 9bffff ff79cf 43dada','sbcsp'],
-    [165,'Ronin','Valle dei ciliegi','sakura','ffbcc5 f14982 fff1be f23b70 f699b7','tpbcs'],
-    [245,'Faraone','Oasi del Sole','desert','4be8d9 0458ad fff08a ffad25 e6bb44','tmbct'],
-    [335,'Tritone','Atlantide','atlantis','58ffcc 107bd5 fff589 f88361 2cdccd','cspbc'],
-    [435,'Quetzal','Tempio di giada','jungle','ace742 008953 ffe587 f92f54 8ed738','tpsbt'],
-    [545,'Frost','Ghiacciai boreali','ice','d5ffff 3688e2 fdfefe 6befff 97f9ff','smbsc'],
-    [665,'Sceriffo','Canyon dei giganti','canyon','ffdf77 d55e26 fff0a7 ed4331 f9a347','bmtcm'],
-    [795,'Cavaliere','Castello nel cielo','castle','86dbff 335ac5 ffe590 f6483c 93e557','tbsmt'],
-    [935,'Spiritello','Bosco incantato','forest','e596ff 8234be c9ff9d ff566e b965f9','ppcbt'],
-    [1085,'Ingranaggio','Città del tempo','clockwork','ffc351 935134 9dffff e04624 d0a048','mtbsm'],
-    [1245,'Corsaro','Baia dei pirati','pirates','7edbd1 174987 fff0a6 eb284d 4fcfa3','cbmct'],
-    [1415,'Caramello','Dolcilandia','candy','ffa4df be3974 fff2ac 68fcdf f78bd8','pmspb'],
-    [1595,'Drago di lava','Forgia dei draghi','dragon','ff6632 762150 ffcf45 ffdd24 ff792a','mpbtm'],
-    [1785,'Diamante','Grotta di cristallo','gem','99fcff 6952ed ffe6ff ee9aff 76ceff','smstb'],
-    [1985,'Cyber','Metropoli neon','neon','4fdafa 2e297e f6ff92 ff39ae 34ffe5','tmcst'],
-    [2195,'Astronauta','Oltre le stelle','orbit','f6f7ff 736bcf 6fffee ff733d b992ff','smbsm'],
-    [2415,'Fulmine','Trono dei fulmini','storm','8fafff 3327ab ffff98 ffd243 cbb1fc','tsmbt'],
-    [2645,'Celestiale','Portale infinito','eternity','fff991 ff9d16 ffed98 92fdff ffd962','ptsbmc']
+    ['Cucciolo', 'Laguna smeraldo', 'lagoon', 'abef42 00a475 fff18c ff6b23 90e732', 'pcbtpc'],
+    ['Crestafiamma','Vulcano corallo','volcano','ffbe35 f14924 fff990 ff392a ff9741','mtbpm'],
+    ['Lunardente','Isole della luna','moon','da8fff 7044ce 9bffff ff79cf 43dada','sbcsp'],
+    ['Ronin','Valle dei ciliegi','sakura','ffbcc5 f14982 fff1be f23b70 f699b7','tpbcs'],
+    ['Faraone','Oasi del Sole','desert','4be8d9 0458ad fff08a ffad25 e6bb44','tmbct'],
+    ['Tritone','Atlantide','atlantis','58ffcc 107bd5 fff589 f88361 2cdccd','cspbc'],
+    ['Quetzal','Tempio di giada','jungle','ace742 008953 ffe587 f92f54 8ed738','tpsbt'],
+    ['Frost','Ghiacciai boreali','ice','d5ffff 3688e2 fdfefe 6befff 97f9ff','smbsc'],
+    ['Sceriffo','Canyon dei giganti','canyon','ffdf77 d55e26 fff0a7 ed4331 f9a347','bmtcm'],
+    ['Cavaliere','Castello nel cielo','castle','86dbff 335ac5 ffe590 f6483c 93e557','tbsmt'],
+    ['Spiritello','Bosco incantato','forest','e596ff 8234be c9ff9d ff566e b965f9','ppcbt'],
+    ['Ingranaggio','Città del tempo','clockwork','ffc351 935134 9dffff e04624 d0a048','mtbsm'],
+    ['Corsaro','Baia dei pirati','pirates','7edbd1 174987 fff0a6 eb284d 4fcfa3','cbmct'],
+    ['Caramello','Dolcilandia','candy','ffa4df be3974 fff2ac 68fcdf f78bd8','pmspb'],
+    ['Drago di lava','Forgia dei draghi','dragon','ff6632 762150 ffcf45 ffdd24 ff792a','mpbtm'],
+    ['Diamante','Grotta di cristallo','gem','99fcff 6952ed ffe6ff ee9aff 76ceff','smstb'],
+    ['Cyber','Metropoli neon','neon','4fdafa 2e297e f6ff92 ff39ae 34ffe5','tmcst'],
+    ['Astronauta','Oltre le stelle','orbit','f6f7ff 736bcf 6fffee ff733d b992ff','smbsm'],
+    ['Fulmine','Trono dei fulmini','storm','8fafff 3327ab ffff98 ffd243 cbb1fc','tsmbt'],
+    ['Celestiale','Portale infinito','eternity','fff991 ff9d16 ffed98 92fdff ffd962','ptsbmc']
   ];
   const hazards={p:'plant',c:'crab',b:'bridge',s:'crystal',m:'magma',t:'totem'};
   const traits=[
@@ -37,9 +37,9 @@ const Nyd = (() => {
     'Visore laser','Mascella d’oro','Orbita solare','Doppie ali',
     'Corona del tuono','Ali di fulmine','Aureola celeste','Drago supremo'
   ];
-  const islands=table.map(([xp,name,place,bg,colors,sequence],i)=>{
+  const islands=table.map(([name,place,bg,colors,sequence],i)=>{
     const [skin,shade,trim,crest,grass]=colors.split(' ').map(c=>'#'+c);
-    return {xp,name,place,bg,skin,shade,trim,crest,grass,stage:i, dangers:[...sequence].map(c=>hazards[c])};
+    return {name,place,bg,skin,shade,trim,crest,grass,stage:i, dangers:[...sequence].map(c=>hazards[c])};
   });
   const forms=islands.flatMap((f,i)=>[false,true].map(elite=>{
     const level=2*i+Number(elite);
@@ -67,7 +67,7 @@ const Nyd = (() => {
     }
     get level(){return this.rank}
     get remaining(){return Math.max(0,DURATION-this.stageTime)}
-    get growth(){return Math.min(1,(this.stageTime+Math.min(30,(this.gained-this.baseXP)/60))/165)}
+    get growth(){return Math.min(1,(this.stageTime+Math.min(20,(this.gained-this.baseXP)/60))/(DURATION/2+10))}
     get form(){return forms[this.level]}
     get meters(){return Math.floor(this.pos/36)}
     get island(){return this.form.stage}
@@ -93,6 +93,8 @@ const Nyd = (() => {
     }
     spawn(){
       while(this.next < this.pos+3200) {
+        // Keep the finish clear, including the last landing before the scene change.
+        if(!this.completed && this.next-this.pos>(this.remaining-1.1)*velocity(DURATION,this.island))break;
         const x=this.next, v=velocity(this.stageTime+(x-this.pos)/this.speed,this.island), n=this.serial++;
         const list=this.form.dangers;
         let type=n<4?list[n]:list[Math.floor(this.random()*list.length)];
@@ -137,32 +139,30 @@ const Nyd = (() => {
       if(this.newRecord)this.save.best={...this.save.last};
       this.report('end',ob);
     }
+    changeForm(){
+      this.rank++;
+      if(!this.form.elite){
+        this.stageTime=0;this.baseXP=this.gained;
+        this.speed=velocity(0,this.island);
+        this.obstacles=[];this.loot=[];this.next=this.pos+this.speed*2.6;
+        this.last='';this.serial=0;
+        this.air=this.y=this.queued=0;
+        this.spawn();
+      }
+      this.report('evolve',this.rank);
+    }
     step(dt) {
       if(this.over)return;
       if(this.morph>0){
         const before=this.morph;
         this.morph=Math.max(0,before-dt);
-        if(before>TRANSFORM/2&&this.morph<=TRANSFORM/2){
-          this.rank++;
-          this.report('evolve',this.rank);
-        }
+        if(this.morph<1e-8)this.morph=0;
+        if(before>TRANSFORM/2&&this.morph<=TRANSFORM/2)this.changeForm();
+        if(!this.morph)this.report('resume',this.rank);
         return;
       }
       this.time+=dt;
       this.stageTime+=dt;
-      if(!this.completed&&this.stageTime>=DURATION-1e-8){
-        if(this.island===islands.length-1){
-          this.completed=true;
-          this.report('complete');
-        }else{
-          this.stageTime=0;this.baseXP=this.gained;this.rank++;
-          this.speed=velocity(0,this.island);
-          // Start each course with a clear runway. Rebuild arcs for its new speed.
-          this.obstacles=[];this.loot=[];this.next=this.pos+this.speed*2.6;
-          this.last='';this.serial=0;
-          this.report('evolve',this.rank);
-        }
-      }
       this.speed=velocity(this.stageTime,this.island);
       this.pos+=this.speed*dt;
       this.grace=Math.max(0,this.grace-dt);
@@ -200,8 +200,13 @@ const Nyd = (() => {
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
       if(this.loot.some(it=>it.got||it.x<this.pos-170))this.loot=this.loot.filter(it=>!it.got&&it.x>=this.pos-170);
-      if(!this.over&&!this.form.elite&&!this.air&&this.growth>=1&&
-        !this.obstacles.some(o=>!o.passed&&o.x-this.pos<this.speed*.8)){
+      if(this.over||this.completed)return;
+      const finish=this.stageTime>=DURATION-1e-8;
+      if(finish&&this.island===islands.length-1){
+        this.completed=true;
+        this.report('complete');
+      }else if(finish||(!this.form.elite&&!this.air&&this.growth>=1&&
+        !this.obstacles.some(o=>!o.passed&&o.x-this.pos<this.speed*.8))){
         this.morph=TRANSFORM;
         this.report('transform');
       }

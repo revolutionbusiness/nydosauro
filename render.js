@@ -7,8 +7,8 @@ const View=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scenes=new Map();
   let width,height,floor,px,scale,dpr,portrait=false;
-  let previous=0,current=0,fade=1,ground=null,groundStage=-1,stageStart=0;
-  let particles=[],popups=[],pulse=0,shake=0;
+  let previous=0,current=0,fade=1,ground=null,groundStage=-1,stageStart=0,previousStart=0;
+  let particles=[],popups=[],shake=0;
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
   function backdrop(i){
     if(i<0||i>=Nyd.islands.length)return;
@@ -75,7 +75,7 @@ const View=(()=>{
     set(c);
   }
   function reset(){
-    particles=[];popups=[];pulse=shake=0;
+    particles=[];popups=[];shake=0;
     previous=0;current=0;stageStart=0;fade=1;
     backdrop(0);backdrop(1);
   }
@@ -91,13 +91,9 @@ const View=(()=>{
   function pop(label,x,y,color=white){popups.push({label,x,y,life:.84,color})}
   function effect(type,game,arg,val){
     const y=floor-game.y;
-    if(type==='transform'){popups=[];particles=[];pulse=0}
-    if(type==='evolve'){
-      if(game.morph)return;
-      pulse=.88;
-      spawn('spark',px,y-50,22,gold);
-      if(!game.form.elite)backdrop(game.island+1);
-    }
+    if(type==='transform'){popups=[];particles=[];shake=0}
+    if(type==='evolve'&&!game.form.elite)backdrop(game.island+1);
+    if(type==='resume')spawn('spark',px,y-50,12,gold);
     if(type==='block'||type==='end'){
       shake=reduced?0:.28;
       spawn('spark',px+31,y-32,26,type==='block'?'#69efff':'#fc8651');
@@ -130,11 +126,11 @@ const View=(()=>{
   function background(stage,pos,t,dt,home){
     c.fillStyle='#82d5f7';c.fillRect(0,0,width,height);
     if(stage!==current && backdrop(stage).naturalWidth){
-      previous=current;current=stage;fade=0;stageStart=pos;
+      previous=current;current=stage;fade=0;previousStart=stageStart;stageStart=pos;
       for(const key of scenes.keys())if(key!==0&&key!==previous&&Math.abs(key-current)>1)scenes.delete(key)
     }
     fade=clamp(fade+dt*1.25,0,1);
-    if(fade<1)skyImage(previous,pos,1);
+    if(fade<1)skyImage(previous,pos-previousStart,1);
     skyImage(current,pos-stageStart,fade);
     if(portrait){
       c.fillStyle=gradient(floor*.6,floor,'#fff0','#ecffff39');c.fillRect(0,floor*.6,width,floor*.4)
@@ -258,44 +254,83 @@ const View=(()=>{
       gem(gx,gy+4*Math.sin(t*3+j*.8),portrait?23:19,t+j);
     }
   }
+  // Three beats: lift the current form, gather the light, reveal the next silhouette.
   function transform(game,t){
-    const u=1-game.morph/Nyd.TRANSFORM;
-    const ramp=clamp(Math.min(u,1-u)*5,0,1);
-    const ease=ramp*ramp*(3-2*ramp);
-    const burst=Math.exp(-((u-.5)**2)*320);
-    const f=game.form;
-    const size=(portrait?.99:.86)/(1+game.level*.0043);
-    const zoom=Math.min(width*.67/(180+game.level*3),height*.39/(134+game.level*3));
-    const x=px+(width*.51-px)*ease,y=floor+(height*.675-floor)*ease;
-    const radius=Math.min(width,height)*.21;
-    const cy=height*.5;
+    const u=1-game.morph/Nyd.TRANSFORM, changed=u>=.5;
+    const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+    const ease=smooth(u/.2)*smooth((1-u)/.18);
+    const charge=smooth((u-.22)/.28);
+    const reveal=smooth((u-.5)/.22);
+    const burst=reduced?0:Math.exp(-((u-.5)**2)*540);
+    const f=game.form,l=game.level;
+    const gate=changed?!f.elite:f.elite;
+    const n=Math.min(width,height),cx=width/2,cy=height*.5;
+    const radius=Math.min(n*.35,height*.215);
+    const size=(portrait?.99:.86)/(1+l*.0043);
+    const tall=l===39?250:l===38?223:Math.min(203,112+l*3.1+(l>0?16:0));
+    const zoom=Math.min(radius*1.78/(148+l*3.2),radius*1.6/tall);
+    const bounce=reduced?0:changed?.12*Math.sin(reveal*Math.PI):-.07*charge;
+    const factor=size+(zoom*(1+bounce)-size)*ease;
+    const x=px+(cx+(7+l*.68)*factor-px)*ease;
+    const base=floor-game.y+2;
+    const y=base+(cy+tall*.5*factor-base)*ease;
+    const spin=reduced?0:2*u+charge*1.4+reveal*.45;
     c.save();
-    c.fillStyle='rgba(4,21,52,'+.77*ease+')';c.fillRect(0,0,width,height);
+    c.fillStyle='rgba(4,21,52,'+.8*ease+')';c.fillRect(0,0,width,height);
     c.globalAlpha=ease;
-    glow(width/2,cy,radius*1.65,'#ffe062cb');
+    glow(cx,cy,radius*1.75,changed?'#ffcd52ee':'#5eefffee');
+    // A fan of soft light behind the face and the tips of the wings.
+    c.save();c.translate(cx,cy);c.rotate(spin*.18);
+    const rays=c.createRadialGradient(0,0,radius*.32,0,0,radius*1.54);
+    rays.addColorStop(0,'#fffbe88a');rays.addColorStop(1,'#fff5b900');
+    c.fillStyle=rays;
     for(let i=0;i<16;i++){
-      const a=i*Math.PI/8+(reduced?0:u*2.7),d=radius*(1.02+.18*(i%2)+burst*.3);
-      shine(width/2+d*Math.cos(a),cy+d*Math.sin(a),6+4*Math.sin(u*12+i),i%2?gold:white)
+      c.rotate(Math.PI/8);
+      c.beginPath();c.moveTo(0,0);c.lineTo(-radius*.13,-radius*1.54);
+      c.lineTo(radius*.13,-radius*1.54);c.fill();
+    }
+    c.restore();
+    // Two arcs circle the edges. Their tails stay behind the character.
+    for(let i=0;i<2;i++){
+      const a=i*Math.PI+spin*2.9,r=radius*(1.02-.42*charge+.5*reveal);
+      for(let j=0;j<10;j++){
+        c.globalAlpha=ease*(1-j/10)*.91;c.lineWidth=n*(.008-j*.0007);
+        c.strokeStyle=changed?'#ffe89a':'#a2fbff';c.beginPath();
+        c.arc(cx,cy,r,a-.205*(j+1),a-.205*j);c.stroke()
+      }
+      c.globalAlpha=ease;
+      shine(cx+r*Math.cos(a),cy+r*Math.sin(a),n*.034,white)
+    }
+    for(let i=0;i<26;i++){
+      const a=i*2.4+spin*.57,d=radius*(1.02+.14*(i%3)+reveal*(i%4)*.1);
+      const h=5+4*Math.sin(spin*4+i);
+      shine(cx+d*Math.cos(a),cy+d*Math.sin(a),h,i%2?gold:white)
     }
     c.globalAlpha=1;
-    shadow(x,y+3,60+62*ease);
-    dino(x,y,size+(zoom-size)*ease,f.stage,t,0,0,'idle',f.elite);
-    if(!reduced&&burst>.01){
-      c.globalAlpha=burst;glow(x,cy,radius*1.65,'#fffde5');
-      oval(x,cy,radius*(.65+u*.36),radius*(.65+u*.36),'#fffce4');
+    shadow(x,y+3,56+radius*.42*ease);
+    dino(x,y,factor,f.stage,t+u*Nyd.TRANSFORM,0,0,'idle',f.elite);
+    if(burst>.01){
+      c.globalAlpha=burst;glow(cx,cy,radius*1.65,'#fffde5');
+      oval(cx,cy,radius*1.02,radius*1.02,'#fffce4');
     }
-    c.globalAlpha=ease;c.textAlign='center';c.lineJoin='round';
-    const n=Math.min(width,height);
+    if(changed&&!reduced&&reveal<1){
+      c.globalAlpha=(1-reveal)*.9;
+      const r=radius*(.75+reveal*.93);
+      oval(cx,cy,r,r,null,'#fffaca',n*.012*(1-reveal));
+    }
+    c.globalAlpha=ease*(1-burst);c.textAlign='center';c.lineJoin='round';
     function title(msg,y,s,color){
       c.font=s+'px Lilita';c.lineWidth=s*.17;c.strokeStyle=ink;c.fillStyle=color;
-      c.strokeText(msg,width/2,y,width*.94);c.fillText(msg,width/2,y,width*.94)
+      c.strokeText(msg,cx,y,width*.92);c.fillText(msg,cx,y,width*.92)
     }
-    title(f.elite?'LIVELLO '+(game.level+1):'EVOLUZIONE',height*.265,n*.068,gold);
-    title(f.elite?f.trait:'Il drago si trasforma…',height*.81,n*.053,white);
+    const above=cy-radius*1.27,below=cy+radius*1.39;
+    const heading=changed?'LIVELLO '+(l+1):gate?'SCENARIO '+(f.stage+1)+' COMPLETATO':'EVOLUZIONE';
+    title(heading,above,n*(height>width*1.35?.084:.07)*(1+bounce),gold);
+    title(changed?f.trait:'Livello '+(l+1)+'  ›  '+(l+2),below,n*.059,white);
+    if(changed)title(gate?f.place:Nyd.power(l),below+n*.063,n*.039,'#a5f8ff');
     c.restore()
   }
-  function playScene(game,mode,t,death,dt){
-    const pos=game.pos;
+  function playScene(game,mode,t,death,dt,pos){
     const visible=game.obstacles.filter(o=>o.x-pos>-px-160&&o.x-pos<width-px+180);
     groundPaint(game.form,pos,visible.filter(o=>o.type==='bridge').map(o=>({x:px+o.x-pos,w:o.w})),false,t);
     for(const ob of visible)obstacle(ob,px+ob.x-pos,floor+1,1,t+ob.seed,game.speed,game.form,ob.x-pos);
@@ -317,22 +352,21 @@ const View=(()=>{
       if(game.guards>1)oval(px,y-50,r+6,r+6,null,'#fff479',2.4);
       shine(px+r*.62,y-50-r*.72,9);
     }
-    if(pulse>0){
-      pulse=Math.max(0,pulse-dt);
-      c.globalAlpha=pulse*.8;oval(px,y-52,70+(1-pulse)*70,70+(1-pulse)*70,null,'#fff773',4);c.globalAlpha=1
-    }
     const size=(portrait?.99:.86)/(1+game.level*.0043);
     dino(px,y+2,size,game.island,t,pos*.044,game.air,hit?'hit':'run',game.form.elite);
     effects(dt,t)
   }
-  function draw(game,save,mode,t,death,dt){
+  function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
+    const fraction=mode==='run'&&!game.morph?residual:0;
+    const pos=game.pos+game.speed*fraction;
+    if(!home)t=game.time+fraction;
     c.setTransform(scale*dpr,0,0,scale*dpr,0,0);
     set(c);
     if(shake>0){shake=Math.max(0,shake-dt);c.translate(Math.sin(t*94)*shake*16,Math.cos(t*115)*shake*12)}
-    background(home?0:game.island,home?0:game.pos,t,dt,home);
+    background(home?0:game.island,home?0:pos,t,dt,home);
     if(home){groundPaint(Nyd.islands[0],0,[],true,t);opening(save,t)}
-    else playScene(game,mode,t,death,dt)
+    else playScene(game,mode,t,death,dt,pos)
   }
   resize();
   return {draw,resize,portraitDino,wordmark,reset,effect};
