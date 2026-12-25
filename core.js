@@ -135,19 +135,19 @@ const Nyd = (() => {
     const scale=!h||ob.type==='fireball'||ob.type==='broadside'?1:.93+.02*((variant>>2)%8);
     return {x,y,w,h,open,strong,flight,scale}
   }
-  // A new landscape inherits the exact exit speed of the previous one.
-  const BRAKE=3;
-  const difficulty=stage=>1+stage*.008;
+  // Scale both the movement and its integral, keeping seconds and jumps real.
+  const BASE_SPEED=375, RATE=1.5, BRAKE=3;
+  const difficulty=stage=>RATE*(1+stage*.008);
   function sprint(t,stage){
     const u=t/(DURATION-(stage?BRAKE:0));
-    return difficulty(stage)*(375-213*Math.expm1(-t/12)+110*u+108*u*u)
+    return difficulty(stage)*(BASE_SPEED-213*Math.expm1(-t/12)+110*u+108*u*u)
   }
   const peaks=islands.map((_,i)=>sprint(DURATION-(i?BRAKE:0),i));
   function velocity(seconds,stage=0){
     if(seconds>=DURATION)return peaks[stage];
     if(stage&&seconds<BRAKE){
       const u=seconds/BRAKE,entry=peaks[stage-1];
-      return entry+(375*difficulty(stage)-entry)*u*u*(3-2*u)
+      return entry+(BASE_SPEED*difficulty(stage)-entry)*u*u*(3-2*u)
     }
     return sprint(seconds-(stage?BRAKE:0),stage)
   }
@@ -157,11 +157,11 @@ const Nyd = (() => {
     if(stage){
       start=BRAKE;
       const t=Math.min(seconds,start),u=t/start,entry=peaks[stage-1];
-      braking=t*(entry+(375*difficulty(stage)-entry)*u*u*(1-u/2));
+      braking=t*(entry+(BASE_SPEED*difficulty(stage)-entry)*u*u*(1-u/2));
       if(seconds<=start)return braking
     }
     const t=Math.min(seconds,DURATION)-start,u=t/(DURATION-start);
-    return braking+difficulty(stage)*((588+55*u+36*u*u)*t+2556*Math.expm1(-t/12))
+    return braking+difficulty(stage)*((BASE_SPEED+213+55*u+36*u*u)*t+2556*Math.expm1(-t/12))
       +Math.max(0,seconds-DURATION)*peaks[stage]
   }
 
@@ -192,9 +192,9 @@ const Nyd = (() => {
   }
   function schedule(stage,rand){
     const gap=rhythm(stage,rand);
-    const times=[stage?.78+rand()*.29:1.77+rand()*.21];
+    const times=[1.77+rand()*.21];
     const end=DURATION-.58-rand()*.39;
-    // Fit only the last two jumps. The next stage is already approaching.
+    // Fit only the last two jumps and leave the finish line clear.
     let at=times[0];
     while(end-at>MAX_GAP){
       let step=gap(at);
@@ -245,12 +245,12 @@ const Nyd = (() => {
     get island(){return this.form.stage}
     reset(){
       Object.assign(this,{pos:0, time:0, y:0, air:0, queued:0, speed:velocity(0),
-        rank:0,stageTime:0,morph:0,origin:0,completed:false,cleared:0,
+        rank:0,stageTime:0,morph:0,origin:0,completed:false,waiting:false,cleared:0,
         recent:[],variations:{},over:false,hit:'',newRecord:false});
       this.beginCourse();
     }
     jump(){
-      if(this.over)return;
+      if(this.over||this.waiting)return;
       if(this.air>0) {
         // Only a tap in the last few frames before landing can queue another take-off.
         if(this.air>JUMP-.145) this.queued=.16;
@@ -265,16 +265,17 @@ const Nyd = (() => {
       this.plan(this.island,this.pos,this.time);
       this.spawn()
     }
-    plan(stage,start,epoch){
-      const arrivals=schedule(stage,this.random);
-      this.stream={stage,start,epoch,arrivals,cursor:0,specialAt:2+Math.floor(this.random()*3),
+    plan(stage,start,epoch,endless=false){
+      const arrivals=endless?[]:schedule(stage,this.random);
+      const endlessAt=endless?DURATION+1.77+this.random()*.21:null;
+      this.stream={stage,start,epoch,arrivals,endlessAt,cursor:0,specialAt:2+Math.floor(this.random()*3),
         groupIn:2+Math.floor(this.random()*2),pairs:0,gap:rhythm(stage,this.random)};
-      this.next=start+distanceAt(arrivals[0],stage)
+      this.next=start+distanceAt(arrivals[0]??endlessAt,stage)
     }
     spawn(){
       while(this.next<this.pos+3200){
         const stream=this.stream,{stage,epoch,start,cursor,arrivals}=stream;
-        const arrival=arrivals[cursor],f=islands[stage];
+        const arrival=arrivals[cursor]??stream.endlessAt,f=islands[stage];
         const special=cursor===stream.specialAt;
         const available=f.dangers.filter(key=>!this.recent.includes(key));
         const type=special?f.encounter.type:available[Math.floor(this.random()*available.length)];
@@ -299,16 +300,9 @@ const Nyd = (() => {
         }
         this.obstacles.push(ob);
         stream.cursor++;
-        if(stream.cursor===arrivals.length){
-          if(stage<islands.length-1){
-            this.plan(stage+1,start+distanceAt(DURATION,stage),epoch+DURATION);
-            continue
-          }
-          // Reuse a single slot in endless mode, keeping memory bounded.
-          arrivals[cursor]=arrival+stream.gap(arrival);
-          stream.cursor--;stream.specialAt--;stream.groupIn--
-        }
-        this.next=start+distanceAt(arrivals[stream.cursor],stage)
+        if(stream.endlessAt!==null)stream.endlessAt+=stream.gap(arrival);
+        const nextAt=arrivals[stream.cursor]??stream.endlessAt;
+        this.next=nextAt===null?Infinity:start+distanceAt(nextAt,stage)
       }
     }
     collide(ob){
@@ -320,18 +314,39 @@ const Nyd = (() => {
       this.report('end',ob);
     }
     changeForm(){
-      this.origin=this.rank;
+      this.origin=this.rank++;
       this.morph=TRANSFORM;
-      if(this.form.elite){
-        this.courseStart+=distanceAt(DURATION,this.island);
-        this.stageTime=Math.max(0,this.stageTime-DURATION)
-      }
-      this.rank++;
       this.report('evolve',this.rank);
       this.report('transform')
     }
+    finishStage(){
+      this.waiting=true;
+      this.completed=this.rank===forms.length-1;
+      this.air=this.y=this.queued=this.speed=0;
+      if(this.meters>this.save.best.m||
+        (this.meters===this.save.best.m&&this.level>this.save.best.level)){
+        this.save.best={m:this.meters,level:this.level}
+      }
+      this.report('finish')
+    }
+    startNext(){
+      if(!this.waiting||this.over)return false;
+      this.waiting=false;
+      if(this.completed){
+        this.obstacles=[];
+        this.speed=velocity(DURATION,this.island);
+        this.plan(this.island,this.courseStart,this.time-DURATION,true);
+        this.spawn();
+        this.report('complete')
+      }else{
+        this.stageTime=0;
+        this.changeForm();
+        this.beginCourse()
+      }
+      return true
+    }
     step(dt) {
-      if(this.over)return;
+      if(this.over||this.waiting)return;
       if(this.morph>0){
         this.morph-=dt;
         if(this.morph<1e-8){
@@ -339,17 +354,13 @@ const Nyd = (() => {
           this.report('resume',this.rank)
         }
       }
+      const finish=!this.completed&&this.stageTime+dt>=DURATION-1e-8;
+      if(finish)dt=DURATION-this.stageTime;
       this.time+=dt;
       this.stageTime+=dt;
-      if(!this.completed){
-        const next=this.form.elite?DURATION:MIDPOINT;
-        if(this.stageTime>=next-1e-8){
-          this.stageTime=Math.max(this.stageTime,next);
-          if(this.rank===forms.length-1){
-            this.completed=true;
-            this.report('complete')
-          }else this.changeForm()
-        }
+      if(!this.completed&&!this.form.elite&&this.stageTime>=MIDPOINT-1e-8){
+        this.stageTime=Math.max(this.stageTime,MIDPOINT);
+        this.changeForm()
       }
       this.speed=velocity(this.stageTime,this.island);
       this.pos=this.courseStart+distanceAt(this.stageTime,this.island);
@@ -386,8 +397,9 @@ const Nyd = (() => {
         }
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
+      if(finish&&!this.over)this.finishStage();
     }
   }
-  return {forms,DURATION,MIDPOINT,TRANSFORM,BRAKE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
+  return {forms,DURATION,MIDPOINT,TRANSFORM,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
 })();
 if(typeof module!=='undefined') module.exports=Nyd;

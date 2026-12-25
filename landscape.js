@@ -350,20 +350,14 @@ const Landscape=(()=>{
     for(let x=-((shift%len+len)%len);x<w;x+=len)c.drawImage(tile,x,y,len,tile.height*unit)
   }
   const nights=new Set([2,10,14,15,17,18,19]);
-  function sky(c,i,w,floor,pos,t,local=pos,blend=null){
+  function sky(c,i,w,floor,pos,t){
     const {mountains,scene}=get(i);
     const unit=Math.min(w/202,floor/154,4);
     const view=w/unit;
-    const mix=blend?.amount||0;
-    const weight=test=>Number(test(i))*(1-mix)+(mix?Number(test(blend.stage))*mix:0);
-    const night=weight(stage=>nights.has(stage));
+    const night=nights.has(i);
     const y=floor-H*unit;
     c.save();c.imageSmoothingEnabled=false;
-    c.fillStyle=paper;c.fillRect(0,0,w,floor+1);
-    if(night){
-      c.globalAlpha=night;c.fillStyle='#e7ebeb';c.fillRect(0,0,w,floor+1);
-      c.globalAlpha=1
-    }
+    c.fillStyle=night?'#e7ebeb':paper;c.fillRect(0,0,w,floor+1);
     const center=view*.5;
     const anchor=(116-center)*unit;
     // The sun and clouds use their own speeds and do not tile with the mountains.
@@ -372,14 +366,12 @@ const Landscape=(()=>{
     const base=floor/unit;
     const sunX=(((view*.68-pos*.018/unit)%(view+54)+view+81)%(view+54))-27;
     const sunY=base-Math.min(base*.53,130);
-    const radius=17+Math.round(3*night);
+    const radius=night?20:17;
     for(let j=-radius;j<=radius;j++){
       const half=Math.floor(Math.sqrt(radius*radius-j*j));
-      r(sunX-half,sunY+j,2*half+1,1,j>5&&j%4===0?paper:far);
-      if(night){c.globalAlpha=night;r(sunX-half,sunY+j,2*half+1,1,snow);c.globalAlpha=1}
+      r(sunX-half,sunY+j,2*half+1,1,night?snow:j>5&&j%4===0?paper:far)
     }
-    c.globalAlpha=weight(stage=>stage===2);
-    if(c.globalAlpha)for(let j=-16;j<=16;j++){
+    if(i===2)for(let j=-16;j<=16;j++){
       const half=Math.round(Math.sqrt(256-j*j));
       r(sunX-half+9,sunY+j-6,half*2+1,1,'#e7ebeb')
     }
@@ -389,13 +381,12 @@ const Landscape=(()=>{
       const x=((j*89+14-pos*.046/unit-t*.92)%span+span)%span-30;
       const cy=base*(.16+(j*37%47)/100);
       for(const [off,h,a] of [[0,2,44],[5,4,33],[11,7,21],[14,9,10],[28,6,6]]){
-        r(x+off,cy-h,a,h,night>.5?stone:'#d0d6d6')
+        r(x+off,cy-h,a,h,night?stone:'#d0d6d6')
       }
       for(const [off,h,a] of [[1,1,42],[6,3,31],[12,6,19],[15,8,8],[29,5,4]])r(x+off,cy-h,a,h,paper);
-      r(x,cy,32,1,night>.5?stone:far);r(x-7,cy+3,12,1,far)
+      r(x,cy,32,1,night?stone:far);r(x-7,cy+3,12,1,far)
     }
-    c.globalAlpha=weight(stage=>stage!==5);
-    if(c.globalAlpha){
+    if(i!==5){
       const bx=((view*.4-pos*.046/unit-t*2.35)%(view+68)+view+68)%(view+68)-27;
       for(let j=0;j<3;j++){
         const v=base*.58+Math.sin(t*1.6+j)*2-j%2*6;
@@ -404,17 +395,8 @@ const Landscape=(()=>{
       }
     }
     c.restore();
-    // Both panoramas keep scrolling through the dissolve. Clouds, the sun
-    // and the road use one uninterrupted world coordinate.
-    c.globalAlpha=1-mix;
-    repeat(c,mountains,anchor+local*.043,y,unit,w);
-    repeat(c,scene,anchor+local*.122,y,unit,w);
-    if(mix){
-      const next=get(blend.stage);
-      c.globalAlpha=mix;
-      repeat(c,next.mountains,anchor+blend.local*.043,y,unit,w);
-      repeat(c,next.scene,anchor+blend.local*.122,y,unit,w)
-    }
+    repeat(c,mountains,anchor+pos*.043,y,unit,w);
+    repeat(c,scene,anchor+pos*.122,y,unit,w);
     c.restore()
   }
   function ground(c,stage,w,h,floor,pos,holes){

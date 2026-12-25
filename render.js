@@ -67,19 +67,35 @@ const View=(()=>{
   }
   const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
   const distances=Nyd.islands.map(f=>Nyd.distanceAt(Nyd.DURATION,f.stage));
-  // Three seconds of overlap centred on each boundary. No screen change,
-  // position reset, or frame where the sky, road or approaching enemies vanish.
-  function scenery(game,pos,t,fraction){
-    const stage=game.island,local=pos-game.courseStart;
-    const time=game.stageTime+fraction;
-    const half=1.5;
-    if(stage>0&&time<half){
-      Landscape.sky(c,stage-1,width,floor,pos,t,local+distances[stage-1],
-        {stage,local,amount:smooth(.5+time/(2*half))})
-    }else if(stage<distances.length-1&&time>Nyd.DURATION-half){
-      Landscape.sky(c,stage,width,floor,pos,t,local,
-        {stage:stage+1,local:local-distances[stage],amount:smooth(.5+(time-Nyd.DURATION)/(2*half))})
-    }else Landscape.sky(c,stage,width,floor,pos,t,local)
+  function finishLine(game,pos){
+    if(game.completed&&!game.waiting)return;
+    const dx=Math.max(0,game.courseStart+distances[game.island]-pos);
+    const x=px+Math.min(width*.31,345)+dx;
+    if(x>width+24)return;
+    const top=floor-205,cell=15;
+    c.fillStyle=ink;c.fillRect(x-4,top-12,8,217);
+    c.fillRect(x-8,top-17,16,12);
+    c.fillRect(x-18,floor-7,36,7);
+    for(let i=0;i<8;i++){
+      const y=top+Math.floor(6*Math.sin(i*.85));
+      c.fillStyle=ink;c.fillRect(x+4+i*cell,y-3,cell,cell*5+6);
+      c.fillStyle=paper;
+      for(let j=1-i%2;j<5;j+=2)c.fillRect(x+4+i*cell,y+cell*j,cell,cell)
+    }
+  }
+  // Give narrow screens an advance cue for hazards still beyond the right edge.
+  // Special encounters already have their own warning or projectile launcher.
+  function cue(ob,dx,left){
+    const outside=px+dx-ob.w-width;
+    if(ob.special||outside<=0||left>.74||left<=0)return;
+    const x=width-68,y=floor-92;
+    c.save();c.globalAlpha=Math.min(1,outside/58);
+    c.fillStyle=paper;c.fillRect(x-6,y-6,64,46);
+    c.fillStyle=ink;
+    for(let i=0;i<2;i++){
+      for(let j=-3;j<=3;j++)c.fillRect(x+i*22+5*Math.abs(j),y+15+j*5,12,5)
+    }
+    c.restore()
   }
   // The same running sprite changes its joints and equipment. Its contact point
   // follows the usual jump arc throughout the six-second musical cue.
@@ -123,11 +139,13 @@ const View=(()=>{
     const visible=[],holes=[];
     for(const ob of game.obstacles){
       const dx=ob.x-pos,left=until(ob);
+      if(mode==='run')cue(ob,dx,left);
       if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
       visible.push(ob);
       if(!ob.h)holes.push({x:px+dx,w:ob.w})
     }
     Landscape.ground(c,game.island,width,height,floor,pos,holes);
+    finishLine(game,pos);
     for(const ob of visible){
       const dx=ob.x-pos;
       if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
@@ -140,13 +158,14 @@ const View=(()=>{
     const y=floor-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
     if(!pit)shadow(px,floor+2,(1-altitude/340)*52);
     const size=(portrait?.99:.86)/(1+game.level*.0043);
-    if(game.morph&&!hit)transform(game,t,y+2,pos*.044,air);
-    else Pixels.dragon(c,px,y+2,size,game.level,t,pos*.044,air,hit?'hit':'run');
+    const stride=pos*.044/Math.sqrt(Nyd.RATE);
+    if(game.morph&&!hit)transform(game,t,y+2,stride,air);
+    else Pixels.dragon(c,px,y+2,size,game.level,t,stride,air,hit?'hit':game.waiting?'idle':'run');
     effects(dt)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
-    const fraction=mode==='run'?residual:0;
+    const fraction=mode==='run'&&!game.waiting?residual:0;
     const pos=game.pos+game.speed*fraction;
     if(!home)t=game.time+fraction;
     // Replace every device pixel before any world transforms, clips or overlays.
@@ -160,7 +179,7 @@ const View=(()=>{
       Landscape.ground(c,0,width,height,floor,0,[]);
       opening(save,t)
     }else{
-      scenery(game,pos,t,fraction);
+      Landscape.sky(c,game.island,width,floor,pos-game.courseStart,t);
       playScene(game,mode,t,death,dt,pos,fraction)
     }
   }

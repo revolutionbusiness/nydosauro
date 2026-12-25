@@ -138,25 +138,24 @@ test('40 forme e 100 ostacoli restano visibili e in scala di grigi',async()=>{
   assert.equal(count,100)
 });
 
-test('l’ultimo fotogramma e il primo del mondo successivo coincidono ai 19 confini',async()=>{
+test('la bandiera resta ferma in tutti i 20 scenari fino a START',async()=>{
   const {world,view,game,save}=await setup(412,732);
   const c=world.getContext('2d');
-  // Compare the same physical instant at local time 120 and 0, including
-  // both scrolling panoramas and the road, with the same dragon pose.
-  function frame(){
-    view.draw(game,save,'run',0,0,0);
+  function frame(t){
+    view.draw(game,save,game.waiting?'ready':'run',t,0,0,.005);
     return Buffer.from(c.getImageData(0,0,world.width,world.height).data)
   }
-  game.obstacles=[];
-  for(let stage=0;stage<19;stage++){
-    game.origin=game.rank=stage*2+1;
+  for(let stage=0;stage<20;stage++){
+    game.rank=stage*2+1;
     game.stageTime=Nyd.DURATION;
     game.time=Nyd.DURATION*(stage+1);
     game.pos=game.courseStart+Nyd.distanceAt(Nyd.DURATION,stage);
-    game.morph=0;
-    const before=frame();
-    game.changeForm();
-    const after=frame();
-    assert.ok(before.equals(after),'stacco tra gli scenari '+(stage+1)+' e '+(stage+2))
+    game.obstacles=[];game.morph=0;
+    game.finishStage();
+    const before=frame(0);
+    game.step(10);game.jump();
+    assert.ok(before.equals(frame(10)));
+    assert.ok(game.startNext());
+    assert.ok(!before.equals(frame(11)))
   }
 });

@@ -89,10 +89,10 @@
   function state(next){
     mode=next;ROOT.dataset.mode=next;
     if(next!=='run'){hideNotice();soundTrack.pause();stopCue()}
-    $('play').querySelector('span').textContent=next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
+    $('play').querySelector('span').textContent=next==='ready'?'START':next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
     if(next==='home'){View.reset();record()}
   }
-  const initialSpeed=Nyd.velocity(0);
+  const initialSpeed=Nyd.BASE_SPEED;
   function hud(){
     const h=previousHud,f=game.form,level=game.level;
     const s=game.completed?-1:Math.ceil(game.remaining-1e-8);
@@ -125,6 +125,15 @@
     if(type==='jump')fx(260,840,.2,.08,'triangle');
     if(type==='transform'){
       hideNotice();score()
+    }
+    if(type==='finish'){
+      store();
+      $('finished').textContent=game.completed?'20 SCENARI COMPLETATI':'SCENARIO '+(game.island+1)+' COMPLETATO';
+      $('finishName').textContent=game.form.place;
+      $('finishStats').textContent=game.meters+' m  ·  '+game.gained+' XP  ·  LV '+(game.level+1);
+      $('finishProgress').style.width=((game.island+1)*5)+'%';
+      $('destination').textContent=game.completed?'Corsa infinita':'Scenario '+(game.island+2)+'  ·  '+Nyd.islands[game.island+1].place;
+      state('ready')
     }
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
     if(type==='resume')score();
@@ -166,6 +175,10 @@
     notify('LIVELLO 1','Salta gli ostacoli!','Evolvi dopo 60 secondi')
   }
   function action(){
+    if(mode==='ready'){
+      if(!game.startNext())return;
+      state('run');acc=0;last=performance.now();View.reset();hud();enableAudio();return
+    }
     if(mode==='home'||mode==='over'){begin();return}
     if(mode==='pause'){state('run');last=performance.now();enableAudio();return}
     if(mode==='run')game.jump()
@@ -182,7 +195,7 @@
   let samples=0,late=0;
   function frame(ms){
     const elapsed=Math.max(0,Math.min((ms-last)/1000,.065));last=ms;
-    if(mode!=='pause'){
+    if(mode!=='pause'&&mode!=='ready'){
       t+=elapsed;
       if(mode==='run'){
         acc+=elapsed;
@@ -204,7 +217,7 @@
     requestAnimationFrame(frame);
   }
   ROOT.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||e.target.closest('button'))return;
+    if(mode==='ready'||e.button!==0||!e.isPrimary||e.target.closest('button'))return;
     action()
   },{passive:true});
   ROOT.addEventListener('contextmenu',e=>e.preventDefault());
@@ -228,6 +241,10 @@
   window.addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='Escape'||e.code==='KeyP'){mode==='pause'?action():pause();return}
+    if(mode==='ready'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')){
+      if(e.target.closest?.('button:focus-visible')&&e.code!=='ArrowUp')return;
+      e.preventDefault();action();return
+    }
     if(e.code==='Space'||e.code==='ArrowUp'){
       if(e.target.closest?.('button:focus-visible')&&e.code==='Space'&&mode!=='run')return;
       e.preventDefault();action()
@@ -238,7 +255,7 @@
   window.addEventListener('storage',e=>{if(e.key===KEY){const now=read();save.best=now.best;save.last=now.last;record()}});
   function resize(){
     View.resize();
-    if(mode==='pause')View.draw(game,save,mode,t,death,0)
+    if(mode==='pause'||mode==='ready')View.draw(game,save,mode,t,death,0)
   }
   window.addEventListener('resize',resize);
   $('hint').querySelector('span').textContent=matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare';

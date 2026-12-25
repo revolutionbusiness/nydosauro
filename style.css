@@ -97,3 +97,25 @@ main:not([data-mode=home]) #play{font-size:calc(var(--button-h)*.55)}
   #play{max-width:71vw;min-width:55vw}
 }
 noscript{position:absolute;inset:20%;text-align:center}
+/* The finished course remains in view until the player explicitly starts. */
+#checkpoint,#destination{display:none}
+[data-mode=ready]{cursor:default}
+[data-mode=ready] #checkpoint{position:absolute;display:flex;flex-direction:column;align-items:center;gap:.32em;top:24%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:clamp(20px,min(5vw,4.4vh),44px);text-shadow:2px 2px var(--paper),-2px -2px var(--paper),2px -2px var(--paper),-2px 2px var(--paper)}
+#finished{letter-spacing:.08em;font-size:.84em}
+#finishName{font-size:1.88em;text-shadow:0 .065em #c4caca,0 0 .11em var(--paper)}
+#finishStats{color:var(--soft)}
+#journey{position:relative;width:min(64vw,10em);height:.4em;background:#d3d8d8}
+#finishProgress{height:100%;background:var(--ink)}
+#journey:after{position:absolute;inset:0;content:'';background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),var(--paper) calc(5% - 2px) 5%)}
+[data-mode=ready] #actions{top:76%;gap:1.2vh;--button-h:min(10.3vh,17.5vw,90px)}
+[data-mode=ready] #destination{display:block;font-size:clamp(20px,min(5.5vw,4.5vh),43px);white-space:nowrap}
+[data-mode=ready] #play{font-size:calc(var(--button-h)*.68)}
+@media(orientation:portrait){
+  [data-mode=ready] #checkpoint{top:28%}
+  [data-mode=ready] #actions{top:76.5%}
+}
+@media (max-height:520px) and (orientation:landscape){
+  [data-mode=ready] #checkpoint{font-size:4.7vh;top:24%}
+  [data-mode=ready] #actions{--button-h:11.6vh;gap:.9vh}
+  [data-mode=ready] #destination{font-size:5.1vh}
+}

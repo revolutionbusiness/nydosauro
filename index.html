@@ -9,21 +9,21 @@
   <meta name="description" content="Un tocco per saltare. Conquista 20 scenari, supera gli ostacoli e porta il tuo Nydosauro al livello 40!">
   <meta property="og:title" content="Nydosauro">
   <meta property="og:description" content="20 scenari, 40 evoluzioni. Quanto lontano arriverai?">
-  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=12">
+  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=13">
   <title>NYDOSAURO</title>
-  <link rel="icon" type="image/png" href="assets/icona.png?v=12">
-  <link rel="apple-touch-icon" href="assets/icona.png?v=12">
+  <link rel="icon" type="image/png" href="assets/icona.png?v=13">
+  <link rel="apple-touch-icon" href="assets/icona.png?v=13">
   <link rel="preload" href="assets/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=12">
-  <script defer src="core.js?v=12"></script>
-  <script defer src="dino.js?v=12"></script>
-  <script defer src="bestiary.js?v=12"></script>
-  <script defer src="scenery.js?v=12"></script>
-  <script defer src="hazards.js?v=12"></script>
-  <script defer src="pixels.js?v=12"></script>
-  <script defer src="landscape.js?v=12"></script>
-  <script defer src="render.js?v=12"></script>
-  <script defer src="game.js?v=12"></script>
+  <link rel="stylesheet" href="style.css?v=13">
+  <script defer src="core.js?v=13"></script>
+  <script defer src="dino.js?v=13"></script>
+  <script defer src="bestiary.js?v=13"></script>
+  <script defer src="scenery.js?v=13"></script>
+  <script defer src="hazards.js?v=13"></script>
+  <script defer src="pixels.js?v=13"></script>
+  <script defer src="landscape.js?v=13"></script>
+  <script defer src="render.js?v=13"></script>
+  <script defer src="game.js?v=13"></script>
 </head>
 <body>
   <main id="game" data-mode="home" aria-label="Nydosauro">
@@ -83,7 +83,14 @@
       <p id="reason"></p>
     </section>
     <div id="paused">PAUSA</div>
+    <section id="checkpoint" role="status">
+      <div id="finished"></div>
+      <h2 id="finishName"></h2>
+      <div id="finishStats"></div>
+      <div id="journey"><div id="finishProgress"></div></div>
+    </section>
     <div id="actions">
+      <div id="destination"></div>
       <div class="row">
         <button id="home" class="icon glass" aria-label="Torna al titolo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 14L16 2 30 14 27 17 25 15V29H19V20H13V29H7V15L5 17Z"/></svg></button>
         <button id="play"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 2H9V5H14V8H19V11H24V14H29V22H24V25H19V28H14V31H9V34H4Z"/></svg><span>GIOCA</span></button>
