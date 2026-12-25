@@ -1,0 +1,31 @@
+# Nydosauro
+
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Guarda le 40 evoluzioni](evoluzioni.jpg)
+
+Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
+
+![Nydosauro nella Laguna smeraldo](assets/copertina.jpg)
+
+## Come si gioca
+
+Premi **GIOCA**. Fai un clic o un tocco in qualsiasi punto del percorso per saltare. La durata della pressione non cambia il salto. Segui le gemme per trovare il momento giusto. Con la tastiera puoi anche usare Spazio o Freccia su.
+
+| Raccogli | Esperienza |
+| --- | ---: |
+| Gemma | 2 XP |
+| Frutto | 10 XP |
+| Uovo dorato | 30 XP |
+
+A ogni livello aumenta il raggio di raccolta. Le gemme caricano uno scudo che assorbe automaticamente un impatto. La soglia diminuisce durante la crescita e dal livello 20 puoi accumulare due scudi.
+
+La prima collisione senza scudo conclude la partita. La corsa successiva ricomincia dal primo livello, con zero metri e zero esperienza. La schermata del titolo conserva la distanza migliore e la forma raggiunta in quella corsa. Record, ultima corsa e preferenza audio rimangono nel browser del dispositivo. Se cancelli i dati del sito, perdi anche il record.
+
+## Esecuzione locale
+
+Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali.
+
+I test della simulazione si avviano con Node.js 22 o successivo eseguendo `node --test tests/runner.test.js` dalla radice del progetto.
+
+## Crediti
+
+Personaggio e ostacoli disegnati con Canvas 2D. Paesaggi originali realizzati con ImageGen. Musica strumentale originale realizzata con Sound. Carattere [Lilita One](assets/OFL.txt) di Juan Montoreano, distribuito con SIL Open Font License 1.1.

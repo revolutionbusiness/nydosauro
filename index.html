@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#093953">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Un tocco per saltare. Conquista 20 scenari, supera gli ostacoli e porta il tuo Nydosauro al livello 40!">
+  <meta property="og:title" content="Nydosauro">
+  <meta property="og:description" content="20 scenari, 40 evoluzioni. Quanto lontano arriverai?">
+  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg">
+  <title>NYDOSAURO</title>
+  <link rel="icon" type="image/png" href="assets/icona.png">
+  <link rel="apple-touch-icon" href="assets/icona.png">
+  <link rel="preload" href="assets/lagoon.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="dino.js"></script>
+  <script defer src="scenery.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="game" data-mode="home" aria-label="Nydosauro">
+    <canvas id="world" aria-label="Clicca o tocca per saltare. Raccogli gemme, frutti e uova per evolverti."></canvas>
+    <h1 id="brand"><canvas id="logo" aria-hidden="true"></canvas><span class="sr">NYDOSAURO</span></h1>
+
+    <header>
+      <div id="record" class="glass">
+        <svg class="trophy" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="none" stroke="#ffb02b" stroke-width="5" d="M12 9H4Q3 25 17 24M35 9H44Q45 25 31 24"/>
+          <path fill="#f6971c" d="M21 25H27V36L36 39V43H12V39L21 36Z"/>
+          <path fill="#ffe238" d="M10 5H38L36 20Q34 30 24 31Q13 30 12 20ZM14 38H34V41H14Z"/>
+          <path fill="#fffac4" d="M10 4H38V8H10ZM14 10H17L18 19 15 18Z"/>
+          <path fill="#f39516" d="M24 10L26 15 32 16 28 20 29 25 24 22 19 25 20 20 16 16 22 15Z"/>
+        </svg>
+        <div><small>RECORD</small><strong id="best">0 m</strong></div>
+        <div id="recordForm" hidden><canvas id="portrait" width="160" height="128"></canvas><b id="bestLevel"></b></div>
+      </div>
+      <div id="hud" class="glass">
+        <div id="level">LV 1</div>
+        <div class="detail">
+          <div class="line"><span id="xp"></span><span id="distance"></span></div>
+          <div class="bar"><span id="progress"></span></div>
+        </div>
+      </div>
+      <div id="controls">
+        <button id="sound" class="icon glass" aria-label="Disattiva audio" aria-pressed="true">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="currentColor" d="M3 11H9L16 5Q18 4 18 7V25Q18 28 16 27L9 21H3Z"/>
+            <g stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round">
+              <path class="on" d="M22 11Q26 16 22 21M25.5 6Q34 16 25.5 26"/>
+              <path class="off" d="M22 12L29 20M29 12L22 20"/>
+            </g>
+          </svg>
+        </button>
+        <button id="full" class="icon glass" aria-label="Schermo intero">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12V5H12M20 5H27V12M27 20V27H20M12 27H5V20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" fill="none"/></svg>
+        </button>
+        <button id="pause" class="icon glass" aria-label="Pausa">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="5" width="7" height="22" rx="2.5"/><rect x="19" y="5" width="7" height="22" rx="2.5"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="last" hidden></div>
+    <div id="power" class="glass">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#60e9ff" stroke="#d7fafd" stroke-width="2" d="M3 6L16 2 29 6Q29 23 16 30Q3 23 3 6Z"/><path fill="#078ece" d="M16 5L26 9Q26 21 16 26Z"/></svg>
+      <span id="charge"></span>
+    </div>
+    <div id="stage"></div>
+    <div id="notice" role="status"><small id="noticeTop"></small><strong id="noticeBig"></strong><span id="noticeSub"></span></div>
+    <div id="veil"></div>
+    <section id="results" aria-label="Fine corsa">
+      <h2 id="outcome"></h2>
+      <div id="total"></div>
+      <div id="stats"></div>
+      <div class="evolution">
+        <div><canvas id="finalDino" width="360" height="264"></canvas><span id="finalLevel"></span></div>
+        <div id="nextWrap">
+          <canvas id="nextDino" width="360" height="264"></canvas><span id="nextLevel"></span>
+        </div>
+      </div>
+      <p id="reason"></p>
+    </section>
+    <div id="paused">PAUSA</div>
+    <div id="actions">
+      <div class="row">
+        <button id="home" class="icon glass" aria-label="Torna al titolo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 14L16 2 30 14 27 17 25 15V29H19V20H13V29H7V15L5 17Z"/></svg></button>
+        <button id="play"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M3 5Q3 0 8 3L29 15Q33 18 29 21L8 33Q3 36 3 31Z"/></svg><span>GIOCA</span></button>
+      </div>
+      <div id="hint"><svg viewBox="0 0 26 28" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 6L4 3M11 4V1M15 6L18 3"/><path fill="currentColor" d="M9 18V8C9 5 13 5 13 8V13C14 11 17 12 17 14C19 13 21 14 21 16Q25 16 24 20L22 27H10L3 18Q2 14 6 15Z"/></svg><span>Un tocco per saltare</span></div>
+    </div>
+    <noscript>Attiva JavaScript per giocare a Nydosauro.</noscript>
+  </main>
+</body>
+</html>

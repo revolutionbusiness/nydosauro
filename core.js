@@ -1,0 +1,179 @@
+/* Nydosauro · simulation in world units, independent of screen size. */
+const Nyd = (() => {
+  // Cumulative XP for this run, evolution, biome, palette, sequence of hazards.
+  const table = [
+    [0, 'Cucciolo', 'Laguna smeraldo', 'lagoon', 'abef42 00a475 fff18c ff6b23 90e732', 'pcbtpc'],
+    [35,'Crestafiamma','Vulcano corallo','volcano','ffbe35 f14924 fff990 ff392a ff9741','mtbpm'],
+    [95,'Lunardente','Isole della luna','moon','da8fff 7044ce 9bffff ff79cf 43dada','sbcsp'],
+    [165,'Ronin','Valle dei ciliegi','sakura','ffbcc5 f14982 fff1be f23b70 f699b7','tpbcs'],
+    [245,'Faraone','Oasi del Sole','desert','4be8d9 0458ad fff08a ffad25 e6bb44','tmbct'],
+    [335,'Tritone','Atlantide','atlantis','58ffcc 107bd5 fff589 f88361 2cdccd','cspbc'],
+    [435,'Quetzal','Tempio di giada','jungle','ace742 008953 ffe587 f92f54 8ed738','tpsbt'],
+    [545,'Frost','Ghiacciai boreali','ice','d5ffff 3688e2 fdfefe 6befff 97f9ff','smbsc'],
+    [665,'Sceriffo','Canyon dei giganti','canyon','ffdf77 d55e26 fff0a7 ed4331 f9a347','bmtcm'],
+    [795,'Cavaliere','Castello nel cielo','castle','86dbff 335ac5 ffe590 f6483c 93e557','tbsmt'],
+    [935,'Spiritello','Bosco incantato','forest','e596ff 8234be c9ff9d ff566e b965f9','ppcbt'],
+    [1085,'Ingranaggio','Città del tempo','clockwork','ffc351 935134 9dffff e04624 d0a048','mtbsm'],
+    [1245,'Corsaro','Baia dei pirati','pirates','7edbd1 174987 fff0a6 eb284d 4fcfa3','cbmct'],
+    [1415,'Caramello','Dolcilandia','candy','ffa4df be3974 fff2ac 68fcdf f78bd8','pmspb'],
+    [1595,'Drago di lava','Forgia dei draghi','dragon','ff6632 762150 ffcf45 ffdd24 ff792a','mpbtm'],
+    [1785,'Diamante','Grotta di cristallo','gem','99fcff 6952ed ffe6ff ee9aff 76ceff','smstb'],
+    [1985,'Cyber','Metropoli neon','neon','4fdafa 2e297e f6ff92 ff39ae 34ffe5','tmcst'],
+    [2195,'Astronauta','Oltre le stelle','orbit','f6f7ff 736bcf 6fffee ff733d b992ff','smbsm'],
+    [2415,'Fulmine','Trono dei fulmini','storm','8fafff 3327ab ffff98 ffd243 cbb1fc','tsmbt'],
+    [2645,'Celestiale','Portale infinito','eternity','fff991 ff9d16 ffed98 92fdff ffd962','ptsbmc']
+  ];
+  const hazards={p:'plant',c:'crab',b:'bridge',s:'crystal',m:'magma',t:'totem'};
+  const islands=table.map(([xp,name,place,bg,colors,sequence],i)=>{
+    const [skin,shade,trim,crest,grass]=colors.split(' ').map(c=>'#'+c);
+    return {xp,name,place,bg,skin,shade,trim,crest,grass,stage:i, dangers:[...sequence].map(c=>hazards[c])};
+  });
+  const forms=islands.flatMap((f,i)=>[false,true].map(elite=>{
+    const level=2*i+Number(elite);
+    const next=islands[i+1]?.xp??2895;
+    return {...f,elite,level,xp:elite?Math.floor((f.xp+next)/2):f.xp,
+      magnet:60+level*1.25, cost:22-Math.floor(level/4), armor:level>=19?2:1};
+  }));
+  const sizes = {
+    plant:[26,69], crab:[38,51], bridge:[74,0], totem:[30,85], magma:[36,70], crystal:[43,72]
+  };
+  const JUMP=.84, APEX=182;
+  const height = t => Math.max(0,APEX*4*t/JUMP*(1-t/JUMP));
+  const formAt = xp => forms.reduce((i,f,j) => xp >= f.xp ? j : i,0);
+  const velocity = pos => 421+232*(1-Math.exp(-pos/17000));
+  const reward = {gem:2,fruit:10,egg:30};
+  const power = i => i===19 ? 'Puoi accumulare due scudi!' :
+    i===39 ? 'Evoluzione suprema!' : i%4 ? 'Magnete più potente!' : 'Scudo ogni '+forms[i].cost+' gemme!';
+  const clean = v => Number.isSafeInteger(v) && v >= 0 ? Math.min(v,1e9) : 0;
+  function profile(data={}) {
+    const score = o=>({m:clean(o?.m), level:Math.min(clean(o?.level),forms.length-1)});
+    return {best:score(data?.best),last:score(data?.last),sound:data?.sound!==false};
+  }
+  class Runner {
+    constructor(save,report=()=>{},random=Math.random) {
+      this.save=save; this.report=report; this.random=random;
+      this.reset();
+    }
+    get level(){return formAt(this.gained)}
+    get form(){return forms[this.level]}
+    get meters(){return Math.floor(this.pos/36)}
+    get island(){return this.form.stage}
+    reset(){
+      Object.assign(this,{pos:0, time:0, y:0, air:0, queued:0, speed:velocity(0),
+        guards:0, charge:0, gems:0, gained:0, grace:0, cleared:0, streak:0,
+        obstacles:[], loot:[], next:1040, serial:0, last:'', over:false, hit:'', newRecord:false});
+      this.spawn();
+    }
+    jump(){
+      if(this.over)return;
+      if(this.air>0) {
+        // Only a tap in the last few frames before landing can queue another take-off.
+        if(this.air>JUMP-.105) this.queued=.12;
+        return;
+      }
+      this.air=.00001;
+      this.report('jump');
+    }
+    item(type,x,y){
+      this.loot.push({type,x,y,offset:this.random()*6.28,got:false});
+    }
+    spawn(){
+      while(this.next < this.pos+3200) {
+        const x=this.next, v=velocity(x), n=this.serial++;
+        const list=this.form.dangers;
+        let type=n<4?list[n]:list[Math.floor(this.random()*list.length)];
+        if(type===this.last) type=list[(list.indexOf(type)+1)%list.length];
+        this.last=type;
+        const [w,h]=sizes[type];
+        this.obstacles.push({x,type,w,h,passed:false,broken:false,seed:this.random()*6});
+        // Trail goes through the centre of the dino on the ideal trajectory.
+        for(let i=-2;i<=2;i++){
+          const dt=i*.145;
+          this.item('gem',x+v*dt,height(JUMP/2+dt)+41);
+        }
+        const space=n<3 ? 1.99-n*.09 : 1.24+.52*Math.exp(-x/12000)+this.random()*.54;
+        this.next+=v*space;
+        if(n===0 || n%3===0 || n%5===4)
+          this.item(n%5===4?'egg':'fruit',(x+this.next)/2,47);
+      }
+    }
+    take(item){
+      item.got=true;
+      const before=this.level, xp=reward[item.type];
+      this.gained+=xp;
+      this.report('take',item,xp);
+      if(this.level>before){
+        // Change only hazards that haven't entered the player's reaction window.
+        const list=this.form.dangers;
+        let index=0;
+        if(!this.form.elite)for(const ob of this.obstacles){
+          if(ob.x<this.pos+1120) continue;
+          ob.type=list[index++%list.length];
+          [ob.w,ob.h]=sizes[ob.type];
+          this.last=ob.type;
+        }
+        this.report('evolve',this.level);
+      }
+      if(item.type==='gem'){
+        this.gems++;
+        if(this.guards<this.form.armor) this.charge++;
+      }
+      if(this.charge>=this.form.cost && this.guards<this.form.armor){
+        this.charge=0; this.guards++; this.report('guard');
+      }
+    }
+    collide(ob){
+      if(this.guards>0 || this.grace>0){
+        if(!this.grace)this.guards--;
+        this.grace=.65; ob.broken=true; ob.passed=true;
+        this.streak=0; this.report('block',ob);return;
+      }
+      this.over=true; this.hit=ob.type;
+      this.save.last={m:this.meters,level:this.level};
+      this.newRecord=this.meters>this.save.best.m ||
+        (this.meters===this.save.best.m && this.level>this.save.best.level);
+      if(this.newRecord)this.save.best={...this.save.last};
+      this.report('end',ob);
+    }
+    step(dt) {
+      if(this.over)return;
+      this.time+=dt;
+      this.speed=velocity(this.pos);
+      this.pos+=this.speed*dt;
+      this.grace=Math.max(0,this.grace-dt);
+      this.queued=Math.max(0,this.queued-dt);
+      if(this.air>0){
+        this.air+=dt;
+        if(this.air>=JUMP){
+          this.air=0; this.report('land');
+          if(this.queued>0){ this.queued=0; this.jump() }
+        }
+        this.y=height(this.air);
+      }
+      this.spawn();
+      for(const item of this.loot){
+        if(item.got) continue;
+        const dx=item.x-this.pos, dy=item.y-(this.y+45);
+        if(dx*dx+dy*dy<(this.form.magnet+(item.type==='gem'?0:13))**2)this.take(item);
+      }
+      for(const ob of this.obstacles){
+        if(ob.passed)continue;
+        const dx=ob.x-this.pos;
+        const bridge=ob.type==='bridge';
+        // Small tolerance at the lip of a crumbling bridge and the edges of a crest.
+        const edge=bridge?ob.w-11:ob.w+21;
+        if(Math.abs(dx)<edge && this.y<=(bridge?0:ob.h-5)){
+          this.collide(ob);
+          if(this.over)break;
+        }else if(dx < -edge){
+          ob.passed=true; this.cleared++;
+          this.streak++; this.report('passed',ob);
+        }
+      }
+      if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
+      if(this.loot.some(it=>it.got||it.x<this.pos-170))this.loot=this.loot.filter(it=>!it.got&&it.x>=this.pos-170);
+    }
+  }
+  return {forms,formAt,power,islands,profile,Runner,JUMP,height,velocity,reward,sizes};
+})();
+if(typeof module!=='undefined') module.exports=Nyd;
