@@ -14,16 +14,44 @@
   const game=new Nyd.Runner(save,event);
   let mode='home',last=performance.now(),t=0,death=0,acc=0;
   let previousNotice=0,noticeTimer,previousHud='';
-  const soundTrack=new Audio('assets/isole.mp3');
-  soundTrack.preload='none';soundTrack.loop=true;soundTrack.volume=.33;
-  let synth;
+  const soundTrack=new Audio('assets/brezza.mp3');
+  soundTrack.preload='none';soundTrack.loop=true;soundTrack.volume=.43;
+  const anthem=new Audio('assets/evoluzione.mp3');
+  anthem.preload='auto';anthem.volume=.38;
+  let synth,buffer,loading,source;
+  function stopCue(){
+    if(source){source.stop();source.disconnect();source=null}
+    anthem.pause()
+  }
+  function score(){
+    stopCue();
+    if(mode!=='run'||!save.sound){soundTrack.pause();return}
+    if(!game.morph){
+      if(soundTrack.paused)soundTrack.play().catch(()=>{});
+      return
+    }
+    soundTrack.pause();
+    const elapsed=Nyd.TRANSFORM-game.morph;
+    if(buffer&&synth){
+      source=synth.createBufferSource();source.buffer=buffer;
+      const gain=synth.createGain();gain.gain.value=.38;
+      source.connect(gain);gain.connect(synth.destination);
+      source.start(0,elapsed)
+    }else{
+      anthem.currentTime=elapsed;anthem.play().catch(()=>{})
+    }
+  }
   function enableAudio(){
     if(!save.sound)return;
     try{
       const Ctx=window.AudioContext||window.webkitAudioContext;
       if(Ctx&&!synth)synth=new Ctx();
       if(synth?.state==='suspended')synth.resume().catch(()=>{});
-      if(mode==='run'&&soundTrack.paused)soundTrack.play().catch(()=>{});
+      if(synth&&!loading&&location.protocol!=='file:'){
+        loading=fetch(anthem.src).then(r=>r.arrayBuffer()).then(b=>synth.decodeAudioData(b))
+          .then(b=>{buffer=b}).catch(()=>{loading=null})
+      }
+      score()
     }catch{}
   }
   function fx(start,end,duration,volume=.075,wave='sine',offset=0){
@@ -59,7 +87,7 @@
   }
   function state(next){
     mode=next;ROOT.dataset.mode=next;
-    if(next!=='run'){hideNotice();soundTrack.pause()}
+    if(next!=='run'){hideNotice();soundTrack.pause();stopCue()}
     $('play').querySelector('span').textContent=next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
     if(next==='home'){View.reset();record()}
   }
@@ -83,15 +111,13 @@
     if(type==='jump')fx(260,840,.2,.08,'triangle');
     if(type==='take'){
       const gem=arg.type==='gem';
-      fx(gem?800+game.gems%5*96:780,gem?1340:1740,.15,gem?.05:.11)
+      fx(gem?650+game.gems%5*62:730,gem?980:1350,.13,gem?.019:.049)
     }
     if(type==='transform'){
-      hideNotice();fx(190,1020,1.2,.12,'triangle');
+      hideNotice();score()
     }
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
-    if(type==='evolve'){
-      fx(255,1310,.5,.13,'triangle');fx(920,1800,.5,.08,'sine',.17)
-    }
+    if(type==='resume')score();
     if(type==='guard'){
       if(game.time-previousNotice>1.3)notify('GEMME RACCOLTE','SCUDO ATTIVO','Ti protegge da un urto');
       fx(430,1690,.4,.09)
@@ -126,7 +152,7 @@
       View.portraitDino('nextDino',next.level);
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
-    $('reason').textContent=next?tips[game.hit]:'Hai raggiunto la forma suprema!'
+    $('reason').textContent=next?(tips[game.hit]||'Segui l’arco di gemme per superare l’ostacolo.'):'Hai raggiunto la forma suprema!'
   }
   function begin(){
     state('run');game.reset();View.reset();hud();
@@ -174,7 +200,7 @@
   $('sound').onclick=()=>{
     save.sound=!save.sound;soundUI();store();
     if(save.sound){enableAudio();fx(520,1150,.15)}
-    else {soundTrack.pause();if(synth?.state==='running')synth.suspend().catch(()=>{})}
+    else {soundTrack.pause();stopCue();if(synth?.state==='running')synth.suspend().catch(()=>{})}
   };
   $('full').hidden=!document.fullscreenEnabled;
   $('full').onclick=async()=>{

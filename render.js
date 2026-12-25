@@ -240,7 +240,7 @@ const View=(()=>{
   }
   function opening(save,t){
     const l=save.best.level,form=Nyd.forms[l];
-    const x=width*(portrait?.243:.223),y=floor+2;
+    const x=width*(portrait?.243+.068*l/39:.223),y=floor+2;
     const size=(portrait?1.57:1.55)/(1+l*.009);
     shadow(x-8,y,86*size);
     dino(x,y,size,form.stage,t,0,0,'idle',form.elite);

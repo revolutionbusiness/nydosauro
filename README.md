@@ -16,7 +16,11 @@ Premi **GIOCA**. Fai un clic o un tocco in qualsiasi punto del percorso per salt
 | Frutto | 10 XP |
 | Uovo dorato | 30 XP |
 
-Ogni scenario dura **3 minuti di corsa effettiva**. La velocità aumenta nel corso di ogni scenario. La barra verde indica la crescita del drago. Gli XP anticipano la trasformazione, che avviene fra 1 minuto e 20 e 1 minuto e 40, al primo atterraggio sicuro. Il tempo si ferma per i 3,2 secondi dell’animazione e riparte automaticamente nello stesso mondo. Allo scadere dei 3 minuti una seconda trasformazione porta al mondo successivo, con una breve rincorsa libera.
+Ogni scenario dura **2 minuti di corsa effettiva**. La velocità aumenta fin dalla partenza. Dopo un minuto corri già fra il 44% e il 51% più veloce, secondo lo scenario, e l’accelerazione cresce fino al traguardo.
+
+La barra verde indica la crescita del drago. Gli XP anticipano la trasformazione, che scatta al primo atterraggio sicuro dopo aver riempito la barra, intorno al primo minuto. Il tempo si ferma per **6 secondi** e la musica di sottofondo lascia spazio a una fanfara mentre il drago cambia forma. La corsa riparte da sola. Alla fine di ogni scenario, una seconda trasformazione introduce il mondo successivo. Dopo il ventesimo puoi continuare in modalità infinita.
+
+Ci sono [100 famiglie di ostacoli](ostacoli.jpg), cinque esclusive per mondo. Ogni famiglia ha 32 varianti. Durante i 20 scenari ogni combinazione appare al massimo una volta. Nella corsa infinita le varianti tornano in gioco.
 
 A ogni livello aumenta il raggio di raccolta. Le gemme caricano uno scudo che assorbe automaticamente un impatto. La soglia diminuisce durante la crescita e dal livello 20 puoi accumulare due scudi.
 

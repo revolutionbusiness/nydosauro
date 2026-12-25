@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {Runner,profile,forms,islands,velocity,sizes,height,JUMP,DURATION}=require('../core');
+const {Runner,profile,forms,islands,velocity,sizes,height,JUMP,DURATION,TRANSFORM}=require('../core');
 const tick=1/120;
 function seed(s){
   return ()=>{s=(s*16807)%2147483647;return s/2147483647}
@@ -24,8 +24,12 @@ test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
       }
     }
   });
-  assert.equal(DURATION,180);
-  for(let i=0;i<20;i++)assert.ok(velocity(0,i)<velocity(90,i)&&velocity(90,i)<velocity(180,i))
+  assert.equal(DURATION,120);
+  assert.equal(TRANSFORM,6);
+  for(let i=0;i<20;i++){
+    const start=velocity(0,i),mid=velocity(60,i),end=velocity(120,i);
+    assert.ok(mid>start*1.44);assert.ok(end-mid>mid-start)
+  }
 });
 test('un tocco genera un salto di ampiezza costante anche se ripetuto a mezz’aria',()=>{
   const game=new Runner(profile());
@@ -53,7 +57,10 @@ test('la sconfitta azzera le risorse della corsa successiva e conserva il record
   assert.equal(data.last.m,0);
   assert.deepEqual(profile(JSON.parse(JSON.stringify(data))),data)
 });
-test('ognuno dei sei pericoli interrompe la corsa o consuma uno scudo',()=>{
+test('ciascuno dei 100 pericoli esclusivi interrompe la corsa o consuma uno scudo',()=>{
+  assert.equal(Object.keys(sizes).length,100);
+  assert.equal(islands.flatMap(f=>f.dangers).length,100);
+  assert.deepEqual(new Set(islands.flatMap(f=>f.dangers)),new Set(Object.keys(sizes)));
   for(const [type,[w,h]] of Object.entries(sizes)){
     for(const shield of [true,false]){
       const g=new Runner(profile());g.obstacles=[{x:0,type,w,h}];
@@ -73,29 +80,37 @@ test('la trasformazione ferma il mondo e il tempo, poi riparte nello stesso scen
   const g=new Runner(profile());
   for(let i=0;i<100;i++)g.take({type:'egg'});
   g.step(tick);assert.equal(g.level,0);assert.equal(g.morph,0);
-  g.stageTime=80;g.step(tick);
+  g.stageTime=54;g.step(tick);
   const pos=g.pos,time=g.stageTime;assert.ok(g.morph);
   g.jump();assert.equal(g.air,0);
-  for(let i=0;i<192;i++)g.step(tick);
+  for(let i=0;i<360;i++)g.step(tick);
   assert.equal(g.level,0);assert.equal(g.origin,0);assert.ok(g.morph);
-  while(g.morph)g.step(tick);
+  for(let i=0;i<359;i++)g.step(tick);
+  assert.ok(g.morph);g.step(tick);assert.equal(g.morph,0);
   assert.equal(g.level,1);assert.equal(g.pos,pos);assert.equal(g.stageTime,time);
   g.step(tick);assert.ok(g.pos>pos);assert.equal(g.island,0);
   g.stageTime=DURATION-2*tick;g.step(tick);assert.equal(g.island,0);
   g.step(tick);assert.equal(g.island,0);assert.ok(g.morph);
   assert.equal(g.origin,1);
   while(g.morph)g.step(tick);
-  assert.equal(g.island,1);assert.equal(g.level,2);assert.equal(g.remaining,180)
+  assert.equal(g.island,1);assert.equal(g.level,2);assert.equal(g.remaining,120)
 });
 test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo con margine di tempo',t=>{
   for(const [round,anticipation] of [.33,.38,.42,.46,.51].entries()){
-    const levels=new Set([0]),events={},jumped=new Set();
+    const levels=new Set([0]),events={},jumped=new Set(),recent=[],seen=new Set();
     const g=new Runner(profile(),(e,arg)=>{
       if(e==='evolve')levels.add(arg);
+      if(e==='passed'){
+        assert.ok(!recent.includes(arg.type));
+        assert.ok(g.form.dangers.includes(arg.type));
+        const key=arg.type+'-'+arg.variant;
+        assert.ok(!seen.has(key));seen.add(key);
+        recent.push(arg.type);if(recent.length>2)recent.shift()
+      }
       events[e]=(events[e]||0)+1;
     },seed(918+round));
     g.jump();
-    while(g.time<3602&&!g.over&&!g.completed){
+    while(g.time<2402&&!g.over&&!g.completed){
       const o=g.obstacles.find(o=>!o.passed);
       if(o&&!g.morph&&!g.air&&(o.x-g.pos)/g.speed<=anticipation){
         assert.ok(!jumped.has(o.x));
@@ -106,7 +121,7 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
     assert.ok(events.guard>=1);assert.equal(events.jump,jumped.size+1);
-    assert.ok(g.completed);assert.ok(Math.abs(g.time-3600)<.01);
+    assert.ok(g.completed);assert.ok(Math.abs(g.time-2400)<.01);
     assert.equal(events.transform,39);assert.equal(events.resume,39)
   }
 });
