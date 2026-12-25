@@ -51,7 +51,7 @@ test('ogni fotogramma sostituisce completamente quello precedente in tutti i 20 
       game.rank=f.stage*2+1;
       game.beginCourse();
       game.pos=game.obstacles[0].x-219.51;
-      game.air=.35;game.time=75.13;
+      game.air=.35;game.time=game.stageTime=75.13;
       view.draw(game,save,'run',0,0,1);
       check(w+' lv'+(game.level+1))
       const {type,w:radius,h:height}=f.encounter;
@@ -66,9 +66,9 @@ test('ogni fotogramma sostituisce completamente quello precedente in tutti i 20 
   }
   view.reduceCost();
   check('risoluzione ridotta');
-  game.morph=2.57;game.origin=38;
+  game.sequence={phase:'evolving',left:2.57,from:38,to:39,finish:false};
   check('trasformazione');
-  game.morph=0;view.effect('end',game);
+  game.sequence=null;view.effect('end',game);
   check('impatto','hit');
   assert.equal(differences.length,0,differences.join(', '))
 });
@@ -85,13 +85,14 @@ test('20 scenari visibili, distinti e in movimento senza Image o rete',async()=>
       ctx.scale(scale,scale);
       Landscape.sky(ctx,f.stage,w/scale,base/scale,distance,0);
       const data=ctx.getImageData(0,0,w,base-3).data;
-      let visible=0,hash=1;
+      let visible=0,hash=1,pastel=0;
       for(let j=0;j<data.length;j+=4){
         const r=data[j],g=data[j+1],b=data[j+2];
-        if(Math.max(r,g,b)-Math.min(r,g,b)>13)assert.fail('Colore fuori scala nello scenario '+f.stage);
+        if(Math.min(r,g,b)>150&&Math.max(r,g,b)-Math.min(r,g,b)>16)pastel++;
         if(r<214)visible++;
         hash=(Math.imul(hash,31)+r)|0;
       }
+      assert.ok(pastel>w*base*.1,f.place+' palette mancante');
       assert.ok(visible>w*base*.018,f.place+' sfondo assente');
       return hash
     }
@@ -104,19 +105,21 @@ test('20 scenari visibili, distinti e in movimento senza Image o rete',async()=>
   }
 });
 
-test('40 forme e 100 ostacoli restano visibili e in scala di grigi',async()=>{
+test('40 forme e 100 ostacoli hanno colori pastello e contorni scuri',async()=>{
   const {Pixels}=await setup(360,780);
   const c=createCanvas(384,304).getContext('2d');
   function silhouette(name){
     const rgba=c.getImageData(0,0,384,304).data;
-    let count=0,hash=1;
+    let count=0,hash=1,color=0,edge=0;
     for(let i=0;i<rgba.length;i+=4){
       if(!rgba[i+3])continue;
       count++;
       const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
-      if(Math.max(r,g,b)-Math.min(r,g,b)>6)assert.fail(name+' fuori palette');
+      if(Math.max(r,g,b)-Math.min(r,g,b)>18&&Math.max(r,g,b)>132)color++;
+      if(Math.max(r,g,b)<90)edge++;
       hash=(Math.imul(hash,31)+i+r)|0
     }
+    assert.ok(edge>=10&&color>=10,name+' contrasto o tinta assente');
     assert.ok(count>260,name+' non visibile');
     return hash
   }
@@ -150,12 +153,42 @@ test('la bandiera resta ferma in tutti i 20 scenari fino a START',async()=>{
     game.stageTime=Nyd.DURATION;
     game.time=Nyd.DURATION*(stage+1);
     game.pos=game.courseStart+Nyd.distanceAt(Nyd.DURATION,stage);
-    game.obstacles=[];game.morph=0;
+    game.obstacles=[];game.sequence=null;game.courseStage=stage;
+    game.rank=Math.min(39,stage*2+2);
     game.finishStage();
     const before=frame(0);
     game.step(10);game.jump();
     assert.ok(before.equals(frame(10)));
     assert.ok(game.startNext());
     assert.ok(!before.equals(frame(11)))
+  }
+});
+
+test('nessun ostacolo o avviso durante la sosta e la ripresa in ogni mondo',async()=>{
+  const {world,view,game,save}=await setup(360,780);
+  const c=world.getContext('2d');
+  function frame(){
+    view.draw(game,save,'run',0,0,0);
+    return Buffer.from(c.getImageData(0,0,world.width,world.height).data)
+  }
+  for(const f of Nyd.islands){
+    game.rank=f.stage*2;game.beginCourse();game.stageTime=game.time=60;
+    const ob={type:f.dangers[0],x:220,w:32,h:60,seed:1,arrival:60.5,stage:f.stage};
+    function clean(){
+      game.obstacles=[ob,{...ob,x:900}];const before=frame();
+      game.obstacles=[];assert.ok(before.equals(frame()),f.place);
+      return before
+    }
+    game.beginInterlude(false);
+    for(let i=0;i<54+410;i++)game.step(1/120);
+    const mid=clean();
+    for(let i=0;i<310;i++)game.step(1/120);
+    const countdown=clean();
+    assert.ok(!mid.equals(countdown));
+    for(let i=0;i<360;i++)game.step(1/120);
+    assert.ok(!countdown.equals(clean()));
+    game.stageTime=62;game.go=0;
+    game.obstacles=[ob];const active=frame();
+    game.obstacles=[];assert.ok(!active.equals(frame()))
   }
 });

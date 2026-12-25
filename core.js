@@ -1,6 +1,7 @@
 /* Nydosauro · simulation in world units, independent of screen size. */
 const Nyd = (() => {
   const DURATION=120, MIDPOINT=DURATION/2, TRANSFORM=6;
+  const COAST=.45, COUNTDOWN=3, CLEAR=2;
   // Biomes, palettes and hazards.
   const table = [
     ['Cucciolo', 'Laguna smeraldo', 'lagoon', 'abef42 00a475 fff18c ff6b23 90e732'],
@@ -191,19 +192,24 @@ const Nyd = (() => {
     }
   }
   function schedule(stage,rand){
-    const gap=rhythm(stage,rand);
-    const times=[1.77+rand()*.21];
-    const end=DURATION-.58-rand()*.39;
-    // Fit only the last two jumps and leave the finish line clear.
-    let at=times[0];
-    while(end-at>MAX_GAP){
-      let step=gap(at);
-      if(end-at-step<MIN_GAP){
-        step=end-at-MIN_GAP-rand()*Math.min(.25,end-at-2*MIN_GAP)
+    const gap=rhythm(stage,rand),times=[];
+    function half(first,end){
+      let at=first;
+      times.push(at);
+      // Fit just the last two gaps and keep the whole landing zone empty.
+      while(end-at>MAX_GAP){
+        let step=gap(at);
+        if(end-at-step<MIN_GAP){
+          step=end-at-MIN_GAP-rand()*Math.min(.25,end-at-2*MIN_GAP)
+        }
+        at+=step;times.push(at)
       }
-      at+=step;times.push(at)
+      times.push(end)
     }
-    times.push(end);
+    // Leave enough time for the obstacle to enter after the clear stretch,
+    // including the longer approach while decelerating in a new landscape.
+    half((stage?CLEAR+1.75:1.77)+rand()*.21,MIDPOINT-.88-rand()*.23);
+    half(MIDPOINT+CLEAR+1.35+rand()*.25,DURATION-.88-rand()*.23);
     return times
   }
   // Close pairs and triples share one jump. Bound the total span by speed,
@@ -242,38 +248,79 @@ const Nyd = (() => {
     get gained(){return Math.floor(this.time+1e-8)}
     get form(){return forms[this.level]}
     get meters(){return Math.floor(this.pos/36)}
-    get island(){return this.form.stage}
+    // At the flag the new form is unlocked while the old world is still visible.
+    get island(){return this.courseStage}
+    get morph(){return this.sequence?.phase==='evolving'?this.sequence.left:0}
+    get countdown(){return this.sequence?.phase==='countdown'?this.sequence.left:0}
+    get clearRoad(){return !!this.sequence||this.waiting||this.stageTime<this.clearUntil-1e-8}
     reset(){
       Object.assign(this,{pos:0, time:0, y:0, air:0, queued:0, speed:velocity(0),
-        rank:0,stageTime:0,morph:0,origin:0,completed:false,waiting:false,cleared:0,
+        rank:0,stageTime:0,sequence:null,go:0,completed:false,waiting:false,cleared:0,
         recent:[],variations:{},over:false,hit:'',newRecord:false});
       this.beginCourse();
     }
     jump(){
-      if(this.over||this.waiting)return;
+      if(this.over||this.waiting||this.sequence)return;
       if(this.air>0) {
         // Only a tap in the last few frames before landing can queue another take-off.
         if(this.air>JUMP-.145) this.queued=.16;
         return;
       }
+      this.takeoff=this.elevation(this.pos);
+      this.landing=this.elevation(this.courseStart+distanceAt(this.stageTime+JUMP,this.island));
       this.air=.00001;
       this.report('jump');
     }
     beginCourse(){
+      this.courseStage=this.form.stage;
+      this.scrollOffset=0;
+      this.hills=[];this.takeoff=this.landing=0;
+      this.clearUntil=this.courseStage?CLEAR:0;
       this.obstacles=[];this.courseStart=this.pos;
       this.speed=velocity(0,this.island);
       this.plan(this.island,this.pos,this.time);
       this.spawn()
     }
     plan(stage,start,epoch,endless=false){
+      this.nextHill=3;
       const arrivals=endless?[]:schedule(stage,this.random);
-      const endlessAt=endless?DURATION+1.77+this.random()*.21:null;
+      const endlessAt=endless?DURATION+CLEAR+1.35+this.random()*.21:null;
       this.stream={stage,start,epoch,arrivals,endlessAt,cursor:0,specialAt:2+Math.floor(this.random()*3),
         groupIn:2+Math.floor(this.random()*2),pairs:0,gap:rhythm(stage,this.random)};
       this.next=start+distanceAt(arrivals[0]??endlessAt,stage)
     }
+    // Each hill is smaller than the shortest gap on either side. Use existing
+    // obstacle variations to choose it without changing the course's rhythm.
+    placeHill(ob,index){
+      const t=ob.arrival;
+      if(ob.special||!ob.h||t<5||Math.abs(t-MIDPOINT)<4||Math.abs(t-DURATION)<4||
+          index<this.nextHill)return;
+      const speed=velocity(t,this.island);
+      const radius=speed*(.75+(ob.variant%5)*.021);
+      const high=ob.variant%4!==0;
+      const lift=(high?1:-.61)*(42+this.island*.65+(ob.variant%3)*5);
+      this.hills.push({x:ob.x,radius,lift});
+      this.nextHill=index+3+ob.variant%4
+    }
+    elevation(x){
+      for(const h of this.hills){
+        if(x<h.x-h.radius)break;
+        if(x<h.x+h.radius){
+          const u=Math.abs(x-h.x)/h.radius;
+          return h.lift*(1-u*u*(3-2*u))
+        }
+      }
+      return 0
+    }
+    // Interpolate the take-off and landing heights for the jump's baseline.
+    // The apex, airtime and one-tap input stay consistent on both slopes.
+    altitude(air,x){
+      if(!air)return 0;
+      return Math.max(0,height(air)+this.takeoff+(this.landing-this.takeoff)*air/JUMP-this.elevation(x))
+    }
     spawn(){
-      while(this.next<this.pos+3200){
+      if(this.hills.length&&this.hills[0].x<this.pos-3000)this.hills.shift();
+      while(this.next<this.pos+5000){
         const stream=this.stream,{stage,epoch,start,cursor,arrivals}=stream;
         const arrival=arrivals[cursor]??stream.endlessAt,f=islands[stage];
         const special=cursor===stream.specialAt;
@@ -298,6 +345,7 @@ const Nyd = (() => {
           stream.pairs=triple?0:stream.pairs+1;
           stream.groupIn=cursor+2+Math.floor(this.random()*(4.5-2*stage/19))
         }
+        this.placeHill(ob,cursor);
         this.obstacles.push(ob);
         stream.cursor++;
         if(stream.endlessAt!==null)stream.endlessAt+=stream.gap(arrival);
@@ -313,15 +361,68 @@ const Nyd = (() => {
       if(this.newRecord)this.save.best={...this.save.last};
       this.report('end',ob);
     }
-    changeForm(){
-      this.origin=this.rank++;
-      this.morph=TRANSFORM;
-      this.report('evolve',this.rank);
-      this.report('transform')
+    // The race clock stays on the exact threshold until the entire scene ends.
+    // The scenery can coast to a stop without awarding distance or XP.
+    beginInterlude(finish){
+      this.queued=0;
+      this.obstacles=this.obstacles.filter(ob=>!ob.passed);
+      this.sequence={
+        finish,from:this.rank,to:Math.min(this.rank+1,forms.length-1),
+        phase:this.air?'landing':'braking',left:COAST,speed:this.speed,
+        offset:this.scrollOffset
+      };
+      this.report('rest')
+    }
+    advanceInterlude(dt){
+      const seq=this.sequence;
+      if(seq.phase==='landing'){
+        this.moveJump(dt);
+        this.scrollOffset+=seq.speed*dt;
+        if(!this.air){
+          seq.phase='braking';
+          seq.offset=this.scrollOffset
+        }
+        return
+      }
+      const previous=seq.left;
+      seq.left=previous-dt<1e-8?0:previous-dt;
+      if(seq.phase==='braking'){
+        const u=1-seq.left/COAST;
+        this.speed=seq.speed*(1-u*u*(3-2*u));
+        this.scrollOffset=seq.offset+seq.speed*COAST*(u-u*u*u*(1-u/2));
+        if(!seq.left){
+          seq.phase='evolving';seq.left=TRANSFORM;
+          this.report('transform')
+        }
+        return
+      }
+      if(seq.phase==='evolving'){
+        if(seq.left)return;
+        if(seq.to!==seq.from){
+          this.rank=seq.to;
+          this.report('evolve',this.rank)
+        }
+        if(seq.finish){
+          this.sequence=null;
+          this.finishStage()
+        }else{
+          seq.phase='countdown';seq.left=COUNTDOWN;
+          this.report('count',COUNTDOWN)
+        }
+        return
+      }
+      const beat=Math.ceil(seq.left-1e-8);
+      if(!beat){
+        this.sequence=null;
+        this.go=.65;
+        this.clearUntil=MIDPOINT+CLEAR;
+        this.speed=velocity(this.stageTime,this.island);
+        this.report('resume',this.rank)
+      }else if(beat!==Math.ceil(previous-1e-8))this.report('count',beat)
     }
     finishStage(){
       this.waiting=true;
-      this.completed=this.rank===forms.length-1;
+      this.completed=this.island===islands.length-1;
       this.air=this.y=this.queued=this.speed=0;
       if(this.meters>this.save.best.m||
         (this.meters===this.save.best.m&&this.level>this.save.best.level)){
@@ -335,48 +436,45 @@ const Nyd = (() => {
       if(this.completed){
         this.obstacles=[];
         this.speed=velocity(DURATION,this.island);
+        this.clearUntil=DURATION+CLEAR;
         this.plan(this.island,this.courseStart,this.time-DURATION,true);
         this.spawn();
         this.report('complete')
       }else{
         this.stageTime=0;
-        this.changeForm();
         this.beginCourse()
       }
       return true
     }
+    moveJump(dt){
+      this.queued=Math.max(0,this.queued-dt);
+      if(!this.air)return;
+      this.air+=dt;
+      if(this.air>=JUMP){
+        this.air=0;this.report('land');
+        if(this.queued>0){
+          this.queued=0;
+          this.jump()
+        }
+      }
+      this.y=this.altitude(this.air,this.pos)
+    }
     step(dt) {
       if(this.over||this.waiting)return;
-      if(this.morph>0){
-        this.morph-=dt;
-        if(this.morph<1e-8){
-          this.morph=0;
-          this.report('resume',this.rank)
-        }
-      }
-      const finish=!this.completed&&this.stageTime+dt>=DURATION-1e-8;
-      if(finish)dt=DURATION-this.stageTime;
+      if(this.sequence){this.advanceInterlude(dt);return}
+      const mark=this.form.elite?DURATION:MIDPOINT;
+      const reached=!this.completed&&this.stageTime+dt>=mark-1e-8;
+      if(reached)dt=mark-this.stageTime;
+      this.go=Math.max(0,this.go-dt);
       this.time+=dt;
       this.stageTime+=dt;
-      if(!this.completed&&!this.form.elite&&this.stageTime>=MIDPOINT-1e-8){
-        this.stageTime=Math.max(this.stageTime,MIDPOINT);
-        this.changeForm()
-      }
       this.speed=velocity(this.stageTime,this.island);
       this.pos=this.courseStart+distanceAt(this.stageTime,this.island);
-      this.queued=Math.max(0,this.queued-dt);
-      if(this.air>0){
-        this.air+=dt;
-        if(this.air>=JUMP){
-          this.air=0; this.report('land');
-          if(this.queued>0){
-            this.queued=0;
-            this.jump()
-          }
-        }
-        this.y=height(this.air);
-      }
+      if(reached)this.queued=0;
+      this.moveJump(dt);
       this.spawn();
+      if(reached){this.beginInterlude(mark===DURATION);return}
+      if(this.clearRoad)return;
       for(const ob of this.obstacles){
         if(ob.passed)continue;
         let dx=ob.x-this.pos,w=ob.w,h=ob.h;
@@ -385,9 +483,10 @@ const Nyd = (() => {
           dx=active.x;w=active.w*active.scale;h=(active.h+active.y)*active.scale
         }
         const edge=h?w+21:w-11;
+        const feet=this.y+this.elevation(this.pos);
         const touched=ob.group
-          ?ob.group.some(p=>Math.abs(dx+p.offset)<p.w+21&&this.y<=p.h-5)
-          :Math.abs(dx)<edge&&this.y<=(h?h-5:0);
+          ?ob.group.some(p=>Math.abs(dx+p.offset)<p.w+21&&feet<=this.elevation(ob.x+p.offset)+p.h-5)
+          :Math.abs(dx)<edge&&feet<=this.elevation(ob.x)+(h?h-5:0);
         if(touched){
           this.collide(ob);
           break;
@@ -397,9 +496,8 @@ const Nyd = (() => {
         }
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
-      if(finish&&!this.over)this.finishStage();
     }
   }
-  return {forms,DURATION,MIDPOINT,TRANSFORM,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
+  return {forms,DURATION,MIDPOINT,TRANSFORM,COUNTDOWN,COAST,CLEAR,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
 })();
 if(typeof module!=='undefined') module.exports=Nyd;

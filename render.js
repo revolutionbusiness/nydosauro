@@ -37,18 +37,18 @@ const View=(()=>{
     if(reduced)return;
     dust=type==='jump'||type==='land'?.145:0
   }
-  function effects(dt){
+  function effects(dt,base){
     if(dust<=0)return;
     dust=Math.max(0,dust-dt);
-    c.fillStyle='#858c8f';
+    c.fillStyle='#b99387';
     for(let i=0;i<5;i++){
-      const x=px-28-((.145-dust)*450+i*8),y=floor-7-(i*7%11);
+      const x=px-28-((.145-dust)*450+i*8),y=base-7-(i*7%11);
       const n=Math.ceil((20+i*6)*dust);
       c.fillRect(x,y,n,n)
     }
   }
   function shadow(x,y,r){
-    c.fillStyle='#b9bfc0';c.fillRect(x-r,y-2,2*r,5)
+    c.fillStyle='#3643584a';c.fillRect(x-r,y-2,2*r,5)
   }
   function opening(save,t){
     const l=save.best.level;
@@ -67,10 +67,13 @@ const View=(()=>{
   }
   const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
   const distances=Nyd.islands.map(f=>Nyd.distanceAt(Nyd.DURATION,f.stage));
-  function finishLine(game,pos){
+  function finishLine(game,pos,focus=0){
     if(game.completed&&!game.waiting)return;
     const dx=Math.max(0,game.courseStart+distances[game.island]-pos);
-    const x=px+Math.min(width*.31,345)+dx;
+    const braking=game.sequence?.finish&&game.sequence.phase==='braking';
+    const coast=game.waiting||game.morph?0:Nyd.velocity(Nyd.DURATION,game.island)*Nyd.COAST*.5;
+    const spent=braking?game.scrollOffset-game.sequence.offset:0;
+    const x=(px+Math.min(width*.31,345)+dx+coast-spent)*(1-focus)+width*.72*focus;
     if(x>width+24)return;
     const top=floor-205,cell=15;
     c.fillStyle=ink;c.fillRect(x-4,top-12,8,217);
@@ -97,75 +100,121 @@ const View=(()=>{
     }
     c.restore()
   }
-  // The same running sprite changes its joints and equipment. Its contact point
-  // follows the usual jump arc throughout the six-second musical cue.
-  function transform(game,t,y,phase,air){
-    const u=1-game.morph/Nyd.TRANSFORM;
-    const f=game.form;
-    const fade=smooth(u/.1)*smooth((1-u)/.21);
-    const grow=smooth((u-.14)/.54),level=game.origin+grow;
-    const flare=smooth((u-.17)/.33)*smooth((.78-u)/.21);
-    const energy=reduced?.13*flare:flare*(.52+.09*Math.sin(u*29));
-    const size=(portrait?.99:.86)/(1+level*.0043);
-    const n=Math.min(width,height);
+  function caption(msg,y,s,light=false){
+    c.font=s+'px Jersey,monospace';c.textAlign='center';c.lineJoin='round';
+    c.strokeStyle=light?ink:paper;c.fillStyle=light?paper:ink;c.lineWidth=s*.12;
+    c.strokeText(msg,width*.5,y,width*.88);c.fillText(msg,width*.5,y,width*.88)
+  }
+  // Zoom the same articulated sprite in and out. Only the animation clock
+  // advances while the player and the race clock are protected.
+  function transform(game,pos){
+    const seq=game.sequence,elapsed=Nyd.TRANSFORM-game.morph,u=elapsed/Nyd.TRANSFORM;
+    const target=Nyd.forms[seq.to],focus=smooth(u/.17)*smooth((1-u)/.16);
+    const change=smooth((u-.17)/.49),level=seq.from+(seq.to-seq.from)*change;
+    const flare=smooth((u-.18)/.34)*smooth((.76-u)/.20);
+    const n=Math.min(width,height),cx=width*(seq.finish?.38:.5);
+    const radius=Math.min(height*.194,width*(seq.finish?.244:.31));
+    const cy=floor-radius*.97-focus*Math.max(0,height*.165-radius*.7);
+    const base=(portrait?.99:.86)/(1+level*.0043);
+    const large=Math.min(radius*1.6/(139+target.level*3.1),radius*1.54/(106+target.level*3.0));
+    const s=base+(large-base)*focus;
+    const lift=reduced?0:radius*(.075*flare+.025*Math.sin(u*Math.PI*4));
+    const x=px+focus*(cx+(10+level*.6)*s-px);
+    const y=floor+2+focus*(cy+(54+level*1.48)*s-lift-floor);
     c.save();
+    c.globalAlpha=focus*.68;c.fillStyle=ink;c.fillRect(0,0,width,height);
+    c.translate(cx,cy);
+    c.save();
+    if(!reduced)c.rotate(.44*u);
+    c.fillStyle='#ffddac';
+    for(let i=0;i<24;i++){
+      c.rotate(Math.PI/12);
+      c.globalAlpha=focus*((i%2?.085:.16)+flare*.09);
+      c.beginPath();c.moveTo(0,0);c.lineTo(-radius*.12,-radius*1.18);
+      c.lineTo(0,-radius*(1.5+.32*(i%2)));c.lineTo(radius*.12,-radius*1.18);c.fill()
+    }
+    c.restore();
+    c.globalAlpha=focus;c.fillStyle=paper;
+    c.beginPath();c.arc(0,0,radius*(.94+.08*flare),0,Math.PI*2);c.fill();
+    c.strokeStyle='#ffdc9e';c.lineWidth=n*.006;
+    c.beginPath();c.arc(0,0,radius*(1.01+.12*flare),0,Math.PI*2);c.stroke();
     if(!reduced){
-      const rise=(62+level*.91)*size;
-      const cy=y-rise,cx=px-14*size;
       for(let j=0;j<20;j++){
-        const a=j*2.4+u*5,travel=(j*.618+u*2.8)%1;
-        const x=cx+Math.cos(a)*(rise+20)*(.86+.24*travel);
-        const v=cy+rise*(.75-2.25*travel);
-        const k=3+3*(j%3);
-        c.globalAlpha=fade*Math.sin(Math.PI*travel);
-        c.fillStyle=ink;c.fillRect(x-2,v-k-2,4,2*k+4);c.fillRect(x-k-2,v-2,2*k+4,4);
-        sparkle(x,v,k)
+        const a=j*2.4+u*.85,p=(j*.618+u*1.75)%1;
+        const r=radius*(1.04+p*.67);
+        c.globalAlpha=focus*Math.sin(Math.PI*p);
+        sparkle(Math.cos(a)*r,Math.sin(a)*r,n*(.008+.004*(j%3)))
       }
     }
-    c.globalAlpha=1;
-    Pixels.dragon(c,px,y,size,level,t,phase,air,'evolving',energy);
-    c.globalAlpha=fade;c.textAlign='center';c.lineJoin='round';
-    const cy=height*(portrait?.245:.207);
-    function title(msg,base,s){
-      c.font=s+'px Jersey,monospace';c.strokeStyle=paper;c.lineWidth=s*.13;c.fillStyle=ink;
-      c.strokeText(msg,width*.5,base,width*.88);c.fillText(msg,width*.5,base,width*.88)
+    c.restore();
+    if(seq.finish)finishLine(game,pos,focus);
+    Pixels.dragon(c,x,y,s,level,elapsed,0,0,'evolving',flare*(reduced?.18:.85));
+    c.save();
+    c.globalAlpha=focus;
+    const top=Math.min(height*(portrait?.265:.246),cy-radius-n*.105);
+    if(!portrait)c.translate(cx-width*.5,0);
+    caption(seq.from===seq.to?'DRAGO SUPREMO':'EVOLUZIONE',top,n*(portrait?.102:.085),true);
+    c.globalAlpha*=smooth((u-.49)/.14);
+    caption('LV '+(seq.to+1)+'  ·  '+(seq.from===seq.to?'20 scenari completati':target.trait),top+n*.065,n*.059,true);
+    c.restore()
+  }
+  function countIn(game){
+    const n=Math.min(width,height),digit=Math.ceil(game.countdown-1e-8);
+    const p=digit?digit-game.countdown:1-game.go/.65;
+    const cy=height*(portrait?.355:.34);
+    const zoom=reduced?1:1+.16*(1-smooth(p/.32));
+    c.save();
+    if(digit){
+      caption('SI RIPARTE',cy-n*.124,n*.063);
+      c.translate(width/2,cy);c.scale(zoom,zoom);
+      c.fillStyle=ink;c.fillRect(-n*.1,-n*.1,n*.2,n*.2);
+      c.fillStyle=paper;
+      c.font=n*.22+'px Jersey,monospace';c.textAlign='center';
+      c.fillText(String(digit),0,n*.066);
+      c.fillRect(-n*.1,n*.113,n*.2,n*.012);c.fillStyle=ink;
+      c.fillRect(-n*.1,n*.113,n*.2*(1-p),n*.012)
+    }else{
+      c.globalAlpha=smooth((1-p)/.37);
+      caption('VIA!',cy+n*.065,n*.19*zoom)
     }
-    title(f.elite?'EVOLUZIONE':f.place.toUpperCase(),cy,n*(portrait?.091:.073));
-    title('LV '+(f.level+1)+'  ·  '+f.trait,cy+n*.058,n*.052);
     c.restore()
   }
   function playScene(game,mode,t,death,dt,pos,fraction){
     const until=ob=>(ob.at??ob.arrival)-t;
     const visible=[],holes=[];
-    for(const ob of game.obstacles){
+    for(const ob of game.clearRoad?[]:game.obstacles){
       const dx=ob.x-pos,left=until(ob);
       if(mode==='run')cue(ob,dx,left);
       if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
       visible.push(ob);
       if(!ob.h)holes.push({x:px+dx,w:ob.w})
     }
-    Landscape.ground(c,game.island,width,height,floor,pos,holes);
+    const hill=x=>game.elevation(pos+x-px);
+    const base=floor-hill(px);
+    Landscape.ground(c,game.island,width,height,floor,pos+game.scrollOffset,holes,hill);
+    if(game.morph){transform(game,pos);return}
     finishLine(game,pos);
     for(const ob of visible){
       const dx=ob.x-pos;
       if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
-      else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,Nyd.islands[ob.stage]||game.form,dx)
+      else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,Nyd.islands[ob.stage]||game.form,dx,hill)
     }
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge'||
       (game.hit===game.form.encounter.type&&!game.form.encounter.h);
     const air=game.air?Math.min(game.air+fraction,Nyd.JUMP):0;
-    const altitude=air?Nyd.height(air):0;
-    const y=floor-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
-    if(!pit)shadow(px,floor+2,(1-altitude/340)*52);
+    const altitude=game.altitude(air,pos);
+    const y=base-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
+    if(!pit)shadow(px,base+2,(1-altitude/340)*52);
     const size=(portrait?.99:.86)/(1+game.level*.0043);
-    const stride=pos*.044/Math.sqrt(Nyd.RATE);
-    if(game.morph&&!hit)transform(game,t,y+2,stride,air);
-    else Pixels.dragon(c,px,y+2,size,game.level,t,stride,air,hit?'hit':game.waiting?'idle':'run');
-    effects(dt)
+    const stride=(pos+game.scrollOffset)*.044/Math.sqrt(Nyd.RATE);
+    const idle=game.waiting||game.countdown;
+    Pixels.dragon(c,px,y+2,size,game.level,t,stride,air,hit?'hit':idle?'idle':'run');
+    if(game.countdown||game.go)countIn(game);
+    effects(dt,base)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
-    const fraction=mode==='run'&&!game.waiting?residual:0;
+    const fraction=mode==='run'&&!game.waiting&&!game.sequence?residual:0;
     const pos=game.pos+game.speed*fraction;
     if(!home)t=game.time+fraction;
     // Replace every device pixel before any world transforms, clips or overlays.
@@ -179,7 +228,7 @@ const View=(()=>{
       Landscape.ground(c,0,width,height,floor,0,[]);
       opening(save,t)
     }else{
-      Landscape.sky(c,game.island,width,floor,pos-game.courseStart,t);
+      Landscape.sky(c,game.island,width,floor,pos-game.courseStart+game.scrollOffset,t);
       playScene(game,mode,t,death,dt,pos,fraction)
     }
   }

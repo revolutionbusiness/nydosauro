@@ -28,6 +28,7 @@
     stopCue();
     if(mode!=='run'||!save.sound){soundTrack.pause();return}
     if(!game.morph){
+      if(game.sequence){soundTrack.pause();return}
       if(soundTrack.paused)soundTrack.play().catch(()=>{});
       return
     }
@@ -90,11 +91,11 @@
     mode=next;ROOT.dataset.mode=next;
     if(next!=='run'){hideNotice();soundTrack.pause();stopCue()}
     $('play').querySelector('span').textContent=next==='ready'?'START':next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
-    if(next==='home'){View.reset();record()}
+    if(next==='home'){ROOT.classList.remove('evolving');View.reset();record()}
   }
   const initialSpeed=Nyd.BASE_SPEED;
   function hud(){
-    const h=previousHud,f=game.form,level=game.level;
+    const h=previousHud,f=Nyd.islands[game.island],level=game.level;
     const s=game.completed?-1:Math.ceil(game.remaining-1e-8);
     if(level!==h.level)$('level').textContent='LV '+(level+1);
     const xp=game.completed?game.gained:game.xp;
@@ -102,15 +103,17 @@
       $('xp').textContent=game.completed?xp+' XP':xp+'/'+Nyd.MIDPOINT+' XP';
       h.xp=xp;h.endless=game.completed
     }
-    if(game.meters!==h.m)$('distance').textContent=game.meters+' m';
+    if(game.meters!==h.m)$('distance').textContent=String(game.meters).padStart(5,'0');
     if(level!==h.level||s!==h.s){
       const clock=s<0?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
       $('route').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
       h.s=s
     }
+    const dim=game.morph>.55&&game.morph<Nyd.TRANSFORM-.55;
+    if(dim!==h.dim){ROOT.classList.toggle('evolving',dim);h.dim=dim}
     const speed=Math.round(game.speed/initialSpeed*100);
     if(speed!==h.speed){
-      $('pace').textContent=(speed/100).toFixed(2).replace('.',',')+'×';
+      $('pace').textContent=speed?(speed/100).toFixed(2).replace('.',',')+'×':'PAUSA';
       h.speed=speed
     }
     const progress=Math.round(game.growth*300)/300;
@@ -120,23 +123,34 @@
     }
     h.level=level;h.m=game.meters
   }
-  function event(type){
+  function event(type,value){
     View.effect(type,game);
     if(type==='jump')fx(260,840,.2,.08,'triangle');
+    if(type==='rest'){hideNotice();score()}
     if(type==='transform'){
-      hideNotice();score()
+      $('raceStatus').textContent=game.sequence.to===game.rank?'Drago supremo':'Evoluzione in corso';
+      score()
+    }
+    if(type==='count'){
+      if(value===Nyd.COUNTDOWN)score();
+      $('raceStatus').textContent=String(value);
+      fx(560,560,.09,.055)
     }
     if(type==='finish'){
       store();
       $('finished').textContent=game.completed?'20 SCENARI COMPLETATI':'SCENARIO '+(game.island+1)+' COMPLETATO';
-      $('finishName').textContent=game.form.place;
+      $('raceStatus').textContent='';
+      $('finishName').textContent=Nyd.islands[game.island].place;
       $('finishStats').textContent=game.meters+' m  ·  '+game.gained+' XP  ·  LV '+(game.level+1);
       $('finishProgress').style.width=((game.island+1)*5)+'%';
       $('destination').textContent=game.completed?'Corsa infinita':'Scenario '+(game.island+2)+'  ·  '+Nyd.islands[game.island+1].place;
       state('ready')
     }
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
-    if(type==='resume')score();
+    if(type==='resume'){
+      $('raceStatus').textContent='Via!';
+      score();fx(900,900,.18,.07)
+    }
     if(type==='end'){
       store();state('hit');death=0;
       fx(340,48,.56,.14,'triangle');fx(100,31,.27,.15)
@@ -168,6 +182,7 @@
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
+    $('raceStatus').textContent='';
     state('run');game.reset();View.reset();hud();
     acc=0;last=performance.now();death=0;
     enableAudio();

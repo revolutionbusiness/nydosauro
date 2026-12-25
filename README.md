@@ -1,6 +1,6 @@
 # Nydosauro
 
-[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
 
 Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
 
@@ -8,19 +8,23 @@ Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mond
 
 ## Come si gioca
 
-Premi **GIOCA**. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il salto ha sempre la stessa altezza. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
+Premi **GIOCA**. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il numero grande in alto a destra indica il punteggio. Un metro vale un punto, così puoi confrontarlo con il record delle partite precedenti. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
 
-Ogni scenario dura **due minuti di corsa**. Guadagni 1 XP al secondo. A **60 XP** il drago evolve e la barra riparte da zero. Durante i sei secondi della trasformazione puoi continuare a saltare. Dopo altri 60 XP il drago si ferma alla bandiera a scacchi. La schermata mostra lo scenario completato, i metri, gli XP totali, il livello e il nome della prossima tappa.
+Ogni scenario dura **due minuti di corsa effettiva**. Guadagni 1 XP al secondo. Durante le trasformazioni il cronometro, i metri e gli XP totali rimangono fermi. I tocchi vengono ignorati e non puoi perdere.
 
-Tocca **START** per iniziare lo scenario successivo con i metri e l’esperienza accumulati. Sul computer puoi anche premere Invio, Spazio o Freccia su. Il tempo di attesa non incide sul punteggio. Il ventesimo traguardo sblocca la corsa infinita al livello 40.
+- **A metà scenario**, dopo 60 secondi, il drago conclude il salto, rallenta e si ferma. La trasformazione con la musica dura sei secondi. Poi compare **3… 2… 1… VIA!** e la corsa riprende da sola nello stesso scenario. Hai almeno due secondi di strada libera.
+- **Al traguardo**, dopo altri 60 secondi, il drago evolve davanti alla bandiera a scacchi. Al termine compaiono il riepilogo e il pulsante **START**. Toccalo per iniziare lo scenario successivo con i metri e l’esperienza accumulati. Puoi usare anche Invio, Spazio o Freccia su. Anche qui i primi due secondi sono liberi.
+- **Al ventesimo traguardo** il drago è già al livello 40. Dopo la celebrazione finale, START avvia la corsa infinita.
 
 A parità di scenario e di secondo, la velocità è aumentata del 50% rispetto alla versione 12. Il moltiplicatore accanto al timer usa come riferimento la partenza di quella versione. Nella Laguna il drago parte da 1,50×, raggiunge 2,42× dopo 30 secondi e arriva a 3,22× al traguardo. Dopo START, nei primi tre secondi del nuovo scenario il drago rallenta gradualmente, poi accelera di nuovo. Ogni mondo ha un picco superiore al precedente. Le frecce sulla destra anticipano l’arrivo di ostacoli che si trovano ancora fuori dallo schermo.
 
-**Un salto basta anche per una coppia o una tripletta ravvicinata.** Gli ostacoli singoli si alternano a gruppi, brevi raffiche e tratti di respiro. Il numero di salti cambia a ogni partita. Gli intervalli tra i centri di due salti distinti vanno da 1,04 a 2,16 secondi.
+**Un salto basta anche per una coppia o una tripletta ravvicinata.** Gli ostacoli singoli si alternano a gruppi, brevi raffiche e tratti di respiro. Il numero di salti cambia a ogni partita. In ciascun minuto di corsa, gli intervalli tra i centri di due salti distinti vanno da 1,04 a 2,16 secondi.
 
 La prima collisione conclude la partita. La partita successiva ricomincia dal primo livello con zero metri e zero esperienza. Sul titolo vedi la distanza migliore e la forma raggiunta in quella corsa. Record, ultima corsa e preferenza audio rimangono nel browser del dispositivo. Se cancelli i dati del sito, perdi anche il record.
 
-## Pericoli
+## Terreno e pericoli
+
+Il percorso alterna tratti piani, dossi e avvallamenti. Il drago segue da solo il terreno. Quando salta, la traiettoria tiene conto della quota di stacco e di arrivo. La durata del salto rimane costante. I ponti e le trappole speciali sono in piano.
 
 Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce scure segnalano il pericolo in arrivo. Guarda il movimento dell’ostacolo per decidere quando saltare. Dopo la trasformazione gli eventi diventano più frequenti.
 
@@ -54,7 +58,7 @@ Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce sc
 
 ## Grafica
 
-I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che scorrono a velocità diverse. La stessa grafica è disponibile aprendo il gioco direttamente dal PC, senza connessione. Il fondale usa grigi tenui, mentre il dinosauro e gli ostacoli risaltano in grafite.
+I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che scorrono a velocità diverse. La stessa grafica è disponibile aprendo il gioco direttamente dal PC, senza connessione. Ogni mondo ha una gamma di colori pastello per cielo, paesaggio e terreno. Le scaglie del drago passano gradualmente dal verde menta al pervinca. I contorni blu scuro aiutano a distinguere il drago e gli ostacoli dallo sfondo.
 
 [Guarda le 40 forme nei loro scenari](evoluzioni.jpg) · [Guarda i 100 ostacoli](ostacoli.jpg)
 
@@ -62,7 +66,7 @@ I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che sco
 
 Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali. I video sono anteprime separate e non vengono scaricati durante il gioco.
 
-Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. Vengono verificate anche le soste ai venti traguardi e la ripartenza con START.
+Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
 
 ## Crediti
 
