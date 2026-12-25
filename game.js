@@ -64,16 +64,19 @@
     if(next==='home'){View.reset();record()}
   }
   function hud(){
-    const key=[game.meters,game.gained,game.guards,game.charge].join(',');
+    const key=[game.meters,game.gained,game.guards,game.charge,game.level].join(',');
     if(key===previousHud)return;
     previousHud=key;
-    const level=game.level,f=game.form,next=Nyd.forms[level+1];
+    const level=game.level,f=game.form;
     $('level').textContent='LV '+(level+1);
-    $('xp').textContent=next?game.gained+' / '+next.xp+' XP':game.gained+' XP';
+    $('xp').textContent=game.gained+' XP';
     $('distance').textContent=game.meters+' m';
-    $('progress').style.width=(next?(game.gained-f.xp)/(next.xp-f.xp)*100:100)+'%';
+    $('progress').style.transform='scaleX('+(f.elite?1:game.growth)+')';
     $('charge').textContent=game.guards?'Scudo × '+game.guards:game.charge+' / '+f.cost;
-    $('stage').textContent=(f.stage+1)+' / 20   ·   '+f.place;
+    const s=Math.ceil(game.remaining);
+    const clock=game.completed?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    const title=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
+    if($('stage').textContent!==title)$('stage').textContent=title;
   }
   function event(type,arg,value){
     View.effect(type,game,arg,value);
@@ -82,9 +85,13 @@
       const gem=arg.type==='gem';
       fx(gem?800+game.gems%5*96:780,gem?1340:1740,.15,gem?.05:.11)
     }
+    if(type==='transform'){
+      hideNotice();fx(190,1020,1.2,.12,'triangle');
+    }
+    if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
     if(type==='evolve'){
       const l=game.level, f=game.form;
-      notify('LIVELLO '+(l+1)+'  /  40', f.trait, Nyd.power(l));
+      if(!f.elite)notify('SCENARIO '+f.stage+' COMPLETATO',f.place,'LV '+(l+1)+' · '+f.trait);
       fx(255,1310,.5,.13,'triangle');fx(920,1800,.5,.08,'sine',.17)
     }
     if(type==='guard'){
@@ -119,7 +126,7 @@
     $('nextWrap').hidden=!next;
     if(next){
       View.portraitDino('nextDino',next.level);
-      $('nextLevel').textContent='Altri '+(next.xp-game.gained)+' XP per LV '+(next.level+1)
+      $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
     $('reason').textContent=next?tips[game.hit]:'Hai raggiunto la forma suprema!'
   }

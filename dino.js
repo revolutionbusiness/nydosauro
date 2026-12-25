@@ -375,9 +375,9 @@ const Art = (() => {
     const tilt=hurt?-.36:leap?(z-.5)*.49:running?.045:0;
     at(x,y,size,0,()=>{
       if(lvl>=34&&lvl<38){
-        glow(0,-59,116,'#ffde8d88');
-        oval(-13,-82,94,77,'#fff99421','#ffea95',4,.13);
-        if(lvl>=35)for(let j=0;j<4;j++)shine(-13+98*Math.cos(t+j*1.57),-82+78*Math.sin(t+j*1.57),8,gold)
+        glow(-13,-96,96,'#ffde8d88');
+        oval(-13,-92,94,77,'#fff99421','#ffea95',4,.13);
+        if(lvl>=35)for(let j=0;j<4;j++)shine(-13+98*Math.cos(t+j*1.57),-92+78*Math.sin(t+j*1.57),8,gold)
       }
       if(!leap&&!hurt)foot(f,11+a*6-sway*13,-2-Math.max(0,-Math.cos(phase))*Number(running)*9,.26*sway,true);
       c.save();c.translate(0,-42-bob-a*12);c.rotate(tilt);c.translate(0,42);

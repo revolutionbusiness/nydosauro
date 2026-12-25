@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {Runner,profile,forms,islands,formAt,sizes,height,JUMP}=require('../core');
+const {Runner,profile,forms,islands,velocity,sizes,height,JUMP}=require('../core');
 const tick=1/120;
 function seed(s){
   return ()=>{s=(s*16807)%2147483647;return s/2147483647}
@@ -18,15 +18,13 @@ test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
     for(let k=0;k<2;k++){
       const n=i*2+k;
       assert.equal(forms[n].stage,i);
-      assert.equal(formAt(forms[n].xp),n);
       if(n){
         assert.ok(forms[n].magnet>forms[n-1].magnet);
         assert.ok(forms[n].cost<=forms[n-1].cost);
-        assert.equal(formAt(forms[n].xp-1),n-1)
       }
     }
   });
-  assert.equal(formAt(90000),39)
+  for(let i=0;i<20;i++)assert.ok(velocity(0,i)<velocity(150,i)&&velocity(150,i)<velocity(300,i))
 });
 test('un tocco genera un salto di ampiezza costante anche se ripetuto a mezz’aria',()=>{
   const game=new Runner(profile());
@@ -41,6 +39,8 @@ test('un tocco genera un salto di ampiezza costante anche se ripetuto a mezz’a
 test('la sconfitta azzera le risorse della corsa successiva e conserva il record e la sua forma',()=>{
   const data=profile(),g=new Runner(data);
   g.take({type:'egg'});
+  g.stageTime=165;g.step(tick);
+  while(g.morph)g.step(tick);
   while(!g.over)g.step(tick);
   assert.equal(data.best.level,1);
   const old=data.best.m;assert.ok(old>0);
@@ -68,6 +68,19 @@ test('le gemme ricaricano uno scudo senza input manuale',()=>{
   assert.equal(g.guards,1);assert.equal(g.charge,0);
   g.collide(g.obstacles[0]);assert.equal(g.over,false);assert.equal(g.guards,0)
 });
+test('la trasformazione ferma il mondo e il tempo, poi riparte nello stesso scenario',()=>{
+  const g=new Runner(profile());
+  for(let i=0;i<100;i++)g.take({type:'egg'});
+  g.step(tick);assert.equal(g.level,0);assert.equal(g.morph,0);
+  g.stageTime=135;g.step(tick);
+  const pos=g.pos,time=g.stageTime;assert.ok(g.morph);
+  g.jump();assert.equal(g.air,0);
+  while(g.morph)g.step(tick);
+  assert.equal(g.level,1);assert.equal(g.pos,pos);assert.equal(g.stageTime,time);
+  g.step(tick);assert.ok(g.pos>pos);assert.equal(g.island,0);
+  g.stageTime=300-2*tick;g.step(tick);assert.equal(g.island,0);
+  g.step(tick);assert.equal(g.island,1);assert.equal(g.level,2)
+});
 test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo con margine di tempo',t=>{
   for(const [round,anticipation] of [.33,.38,.42,.46,.51].entries()){
     const levels=new Set([0]),events={},jumped=new Set();
@@ -76,9 +89,9 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
       events[e]=(events[e]||0)+1;
     },seed(918+round));
     g.jump();
-    while(g.time<540&&!g.over&&g.level<39){
+    while(g.time<6002&&!g.over&&!g.completed){
       const o=g.obstacles.find(o=>!o.passed);
-      if(!g.air&&(o.x-g.pos)/g.speed<=anticipation){
+      if(!g.morph&&!g.air&&(o.x-g.pos)/g.speed<=anticipation){
         assert.ok(!jumped.has(o.x));
         jumped.add(o.x);g.jump()
       }
@@ -87,7 +100,7 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
     assert.ok(events.guard>=1);assert.equal(events.jump,jumped.size+1);
-    assert.ok(jumped.size===g.cleared || jumped.size===g.cleared+1)
+    assert.ok(g.completed);assert.ok(Math.abs(g.time-6000)<.01)
   }
 });
 test('i dati incompleti o non validi non bloccano il menu',()=>{

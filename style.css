@@ -44,7 +44,8 @@ header{display:flex;align-items:flex-start;justify-content:space-between;positio
 .line{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
 #xp{color:#a7eeff;font-size:.66em}
 .bar{margin-top:.2em;border-radius:9px;background:#071e39;padding:2px}
-.bar span{display:block;height:clamp(6px,1vmin,9px);background:linear-gradient(#e9ff80,#66eb40);border-radius:6px;max-width:100%;transition:width .12s}
+.bar span{display:block;height:clamp(6px,1vmin,9px);background:linear-gradient(#e9ff80,#66eb40);border-radius:6px;transform-origin:left}
+#stage{max-width:96vw}
 #power{align-items:center;gap:.35em;position:absolute;top:calc(max(var(--edge),env(safe-area-inset-top)) + var(--btn) + 10px);left:max(var(--edge),env(safe-area-inset-left));font-size:clamp(14px,2.5vmin,23px);padding:.25em .6em .25em .4em}
 #power svg{width:1.2em;height:1.2em}
 [data-mode=run] #stage{display:block;position:absolute;bottom:max(4.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff4b5;font-size:clamp(16px,2.8vmin,28px);text-shadow:var(--shadow);letter-spacing:.02em}

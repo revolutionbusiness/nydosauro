@@ -48,8 +48,8 @@ h1{font-size:29px}#stage{margin-top:5px;font-size:14px}
 .tools button{min-height:36px;font-size:14px;padding:6px 10px}
 }
 </style>
-<script src="core.js?v=2"></script>
-<script src="dino.js?v=3"></script>
+<script src="core.js?v=5"></script>
+<script src="dino.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -86,7 +86,7 @@ function select(n){
   document.querySelector('h1').textContent=f.trait;
   $('stage').textContent=(f.stage+1)+' / 20 · '+f.place;
   $('level').textContent='LIVELLO '+(level+1)+' / 40';
-  $('xp').textContent=f.xp+' XP   ·   Scudo ogni '+f.cost+' gemme';
+  $('xp').textContent='5 min per scenario   ·   Scudo ogni '+f.cost+' gemme';
   $('slider').value=level+1;$('prev').disabled=level===0;$('next').disabled=level===39;
   if(level===39)stopSequence();
   draw(performance.now())
@@ -117,10 +117,11 @@ function draw(ms){
   c.clearRect(0,0,w,h);
   const maxLevel=duo?Math.max(1,level):level;
   const total=duo?2:1, cell=w/total;
-  const s=Math.min(cell/(200+maxLevel*2.35),h/(duo?276:236));
+  // Leave room for the highest wingtip, the halo and the level labels in both modes.
+  const s=Math.min(cell/(200+maxLevel*3),h/(duo?322:284));
   for(let i=0;i<total;i++){
     const f=Nyd.forms[maxLevel-total+1+i];
-    const x=(i+.5)*cell,y=h*.5+(duo?63:85)*s;
+    const x=(i+.5)*cell,y=h*.5+(duo?101:120)*s;
     const dx=x+(7+maxLevel*.68)*s;
     Art.glow(x,y-80*s,Math.min(113*s,cell*.49),'#fff6dba1');
     Art.oval(x,y,cell*.4>115*s?115*s:cell*.4,10*s,'#11233899');

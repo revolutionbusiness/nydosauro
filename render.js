@@ -24,7 +24,7 @@ const View=(()=>{
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    dpr=Math.min(window.devicePixelRatio||1,2.25,Math.sqrt(3300000/(w*h)));
+    dpr=Math.min(window.devicePixelRatio||1,1.65,Math.sqrt(1750000/(w*h)));
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     portrait=w<=h;
     scale=Math.min(h/650,w/686);
@@ -70,8 +70,8 @@ const View=(()=>{
     g.clearRect(0,0,w,h);
     set(g);
     const f=Nyd.forms[level];
-    const factor=Math.min(w/(157+level*3.7),h/(level<1?118:147+level*2));
-    dino(w*(.53+.068*level/39),h-4,factor,f.stage,.2,0,0,'idle',f.elite);
+    const factor=Math.min(w/(157+level*4),h/(level===39?266:level<1?118:155+level*2));
+    dino(w*(.53+.068*level/39),h-6*factor,factor,f.stage,.2,0,0,'idle',f.elite);
     set(c);
   }
   function reset(){
@@ -91,7 +91,9 @@ const View=(()=>{
   function pop(label,x,y,color=white){popups.push({label,x,y,life:.84,color})}
   function effect(type,game,arg,val){
     const y=floor-game.y;
+    if(type==='transform'){popups=[];particles=[];pulse=0}
     if(type==='evolve'){
+      if(game.morph)return;
       pulse=.88;
       spawn('spark',px,y-50,22,gold);
       if(!game.form.elite)backdrop(game.island+1);
@@ -104,7 +106,7 @@ const View=(()=>{
     if(type==='take'){
       const u=px+arg.x-game.pos,v=floor-arg.y;
       spawn('spark',u,v,arg.type==='gem'?5:15,'#ffde45');
-      if(arg.type!=='gem')pop('+'+val+' XP',px+30,y-105,'#ffee57');
+      if(arg.type!=='gem')pop('+'+val+' XP',px+124,y-149,'#ffee57');
     }
     if(type==='land'||type==='jump')spawn('dust',px-10,y-2,7,'#ffecbe');
   }
@@ -165,6 +167,18 @@ const View=(()=>{
     if(fade===1&&previous!==current)previous=current;
     c.fillStyle=gradient(floor,height,'#19699a','#11284e','#0b162a');c.fillRect(0,floor,width,height-floor)
   }
+  // Rasterize repeated scenery once so scrolling only needs image blits.
+  const tiles=new Map();
+  function sprite(id,x,y,w,h,paint){
+    let img=tiles.get(id);
+    if(!img){
+      img=document.createElement('canvas');
+      img.width=w*1.5;img.height=h*1.5;
+      const g=img.getContext('2d');g.scale(1.5,1.5);set(g);
+      paint();set(c);tiles.set(id,img)
+    }
+    c.drawImage(img,x,y,w,h)
+  }
   function groundPaint(f,pos,holes,home,t){
     if(!ground||groundStage!==f.stage){ground=terrain(f);groundStage=f.stage;set(c)}
     c.save();c.beginPath();
@@ -180,12 +194,15 @@ const View=(()=>{
       const period=j?520:385;
       const start=-((pos*(j?.76:.53)+j*180)%period);
       for(let x=start;x<width+120;x+=period){
-        if(!lush){
-          for(let q=0;q<5;q++)leaf(x+12*q,floor+16,.24+.35*(q%3),-.8+q*.5,f.grass,f.shade)
-        }else{
-          bush(x,floor+14,j?.38:.63,j?.1:-.2);
-          if(f.stage===3||j)flower(x+11,floor-12,.52,j?'#ff536b':'#ffc53f');
-        }
+        if(x< -124)continue;
+        sprite('green'+f.stage+'-'+j,x-80,floor-90,208,120,()=>{
+          if(!lush){
+            for(let q=0;q<5;q++)leaf(80+12*q,106,.24+.35*(q%3),-.8+q*.5,f.grass,f.shade)
+          }else{
+            bush(80,104,j?.38:.63,j?.1:-.2);
+            if(f.stage===3||j)flower(91,78,.52,j?'#ff536b':'#ffc53f');
+          }
+        });
       }
     }
     for(let x=-(pos%960);x<width;x+=960)c.drawImage(ground,x-.4,floor-18,960.9,410);
@@ -203,7 +220,8 @@ const View=(()=>{
         corner(x,0,portrait?.97:.91,t,dir);
       }
     }else if(lush){
-      for(let x=-(pos*1.24)%440;x<width+130;x+=440)bush(x,height+14,1.08,-.42)
+      for(let x=-(pos*1.24)%440;x<width+130;x+=440)
+        if(x>-115)sprite('front',x-115,height-106,230,110,()=>bush(115,120,1.08,-.42))
     }
   }
   function effects(dt,t){
@@ -240,6 +258,42 @@ const View=(()=>{
       gem(gx,gy+4*Math.sin(t*3+j*.8),portrait?23:19,t+j);
     }
   }
+  function transform(game,t){
+    const u=1-game.morph/Nyd.TRANSFORM;
+    const ramp=clamp(Math.min(u,1-u)*5,0,1);
+    const ease=ramp*ramp*(3-2*ramp);
+    const burst=Math.exp(-((u-.5)**2)*320);
+    const f=game.form;
+    const size=(portrait?.99:.86)/(1+game.level*.0043);
+    const zoom=Math.min(width*.67/(180+game.level*3),height*.39/(134+game.level*3));
+    const x=px+(width*.51-px)*ease,y=floor+(height*.675-floor)*ease;
+    const radius=Math.min(width,height)*.21;
+    const cy=height*.5;
+    c.save();
+    c.fillStyle='rgba(4,21,52,'+.77*ease+')';c.fillRect(0,0,width,height);
+    c.globalAlpha=ease;
+    glow(width/2,cy,radius*1.65,'#ffe062cb');
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8+(reduced?0:u*2.7),d=radius*(1.02+.18*(i%2)+burst*.3);
+      shine(width/2+d*Math.cos(a),cy+d*Math.sin(a),6+4*Math.sin(u*12+i),i%2?gold:white)
+    }
+    c.globalAlpha=1;
+    shadow(x,y+3,60+62*ease);
+    dino(x,y,size+(zoom-size)*ease,f.stage,t,0,0,'idle',f.elite);
+    if(!reduced&&burst>.01){
+      c.globalAlpha=burst;glow(x,cy,radius*1.65,'#fffde5');
+      oval(x,cy,radius*(.65+u*.36),radius*(.65+u*.36),'#fffce4');
+    }
+    c.globalAlpha=ease;c.textAlign='center';c.lineJoin='round';
+    const n=Math.min(width,height);
+    function title(msg,y,s,color){
+      c.font=s+'px Lilita';c.lineWidth=s*.17;c.strokeStyle=ink;c.fillStyle=color;
+      c.strokeText(msg,width/2,y,width*.94);c.fillText(msg,width/2,y,width*.94)
+    }
+    title(f.elite?'LIVELLO '+(game.level+1):'EVOLUZIONE',height*.265,n*.068,gold);
+    title(f.elite?f.trait:'Il drago si trasforma…',height*.81,n*.053,white);
+    c.restore()
+  }
   function playScene(game,mode,t,death,dt){
     const pos=game.pos;
     const visible=game.obstacles.filter(o=>o.x-pos>-px-160&&o.x-pos<width-px+180);
@@ -249,9 +303,10 @@ const View=(()=>{
       const x=px+item.x-pos;
       if(x<-38||x>width+38)continue;
       const y=floor-item.y+Math.sin(t*4+item.offset)*3.2;
-      if(item.type==='gem')gem(x,y,portrait?19:16,t+item.offset);
+      if(item.type==='gem')sprite(portrait?'gemP':'gemL',x-38,y-38,76,76,()=>gem(38,38,portrait?19:16,0));
       else at(x,y,1.08,.1*Math.sin(t*3),()=>item.type==='fruit'?fruit(t):egg())
     }
+    if(game.morph){transform(game,t);return}
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge';
     const y=floor-game.y+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
     if(!pit)shadow(px,floor+2,(1-game.y/340)*52);
