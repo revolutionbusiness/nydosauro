@@ -42,7 +42,9 @@ button svg{pointer-events:none;fill:currentColor}
 .line{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
 .bar{margin-top:.25em;background:#d1d6d5;height:clamp(5px,.8vmin,8px)}
 #progress{display:block;height:100%;background:var(--ink);transform-origin:left}
-[data-mode=run] #stage{display:block;position:absolute;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(18px,3.8vmin,35px);letter-spacing:.025em;background:var(--paper)}
+[data-mode=run] #stage{display:flex;align-items:center;gap:.72em;position:absolute;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(18px,3.8vmin,35px);letter-spacing:.025em;background:var(--paper)}
+#speed{display:inline-flex;align-items:center;gap:.24em;justify-content:center;min-width:3.85em;padding:.1em .3em .16em;background:var(--ink);color:var(--paper)}
+#speed svg{width:.74em;height:.65em}
 #notice{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;display:none;font-size:clamp(36px,7vmin,66px);width:98%;text-shadow:2px 2px var(--paper),-2px -2px var(--paper),2px -2px var(--paper),-2px 2px var(--paper)}
 #notice.show{display:block;animation:callout 1.65s both}
 #notice strong,#notice small,#notice span{display:block;line-height:1.06}
@@ -70,7 +72,7 @@ main:not([data-mode=home]) #play{font-size:calc(var(--button-h)*.55)}
   #brand{width:94vw;top:25%}
   #actions{top:78%}
   #notice{top:29%}
-  #stage{bottom:12vh}
+  [data-mode=run] #stage{bottom:max(11vh,env(safe-area-inset-bottom))}
   [data-mode=over] #results{top:42%;gap:.85em}
   [data-mode=over] #actions{top:74%}
 }
@@ -89,7 +91,7 @@ main:not([data-mode=home]) #play{font-size:calc(var(--button-h)*.55)}
   :root{--icon:39px;--pad:10px}
   #record{font-size:24px;gap:.3em}
   #hud{gap:.32em;font-size:16px}
-  #stage{font-size:17px}
+  [data-mode=run] #stage{font-size:16px;gap:.44em}
 }
 @media(max-width:540px) and (min-height:541px){
   #play{max-width:71vw;min-width:55vw}

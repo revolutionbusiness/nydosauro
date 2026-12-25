@@ -137,3 +137,26 @@ test('40 forme e 100 ostacoli restano visibili e in scala di grigi',async()=>{
   }
   assert.equal(count,100)
 });
+
+test('l’ultimo fotogramma e il primo del mondo successivo coincidono ai 19 confini',async()=>{
+  const {world,view,game,save}=await setup(412,732);
+  const c=world.getContext('2d');
+  // Compare the same physical instant at local time 120 and 0, including
+  // both scrolling panoramas and the road, with the same dragon pose.
+  function frame(){
+    view.draw(game,save,'run',0,0,0);
+    return Buffer.from(c.getImageData(0,0,world.width,world.height).data)
+  }
+  game.obstacles=[];
+  for(let stage=0;stage<19;stage++){
+    game.origin=game.rank=stage*2+1;
+    game.stageTime=Nyd.DURATION;
+    game.time=Nyd.DURATION*(stage+1);
+    game.pos=game.courseStart+Nyd.distanceAt(Nyd.DURATION,stage);
+    game.morph=0;
+    const before=frame();
+    game.changeForm();
+    const after=frame();
+    assert.ok(before.equals(after),'stacco tra gli scenari '+(stage+1)+' e '+(stage+2))
+  }
+});

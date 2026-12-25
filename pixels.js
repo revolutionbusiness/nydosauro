@@ -24,7 +24,7 @@ const Pixels=(()=>{
       const v=(a[i]*3+a[i+1]*6+a[i+2])/10;
       const edge=!a[i-1]||a[i+7]<102||!a[i-stride+3]||a[i+stride+3]<102;
       let y=edge||v<71?47:v<129?78:v<174?118:v<211?171:244;
-      if(flash)y+=Math.round((254-y)*flash);
+      if(flash&&!edge)y+=Math.round((254-y)*flash);
       a[i]=y;a[i+1]=y+3;a[i+2]=y+5;a[i+3]=255
     }
     g.putImageData(pixels,0,0);
@@ -40,16 +40,24 @@ const Pixels=(()=>{
   }
   function dragon(c,x,y,size,level,t,phase=0,air=0,state='idle',flash=0){
     const step=3;
-    const moving=state==='run',morph=state==='morph';
+    const moving=state==='run'||state==='evolving',morph=state==='evolving';
     const cycle=moving?(air?Math.round(air/Nyd.JUMP*16):Math.floor(phase*12/Math.PI)%24):Math.floor(t*10)%34;
     const key=morph?null:[level,state,air?'leap':'feet',cycle].join('/');
-    const time=morph?t:cycle/(moving?14:10);
+    // Use the same gait clock on both sides of an evolution, even when the
+    // changing geometry cannot use the pose cache.
+    const time=cycle/(moving?14:10);
     const sprite=tile(112,104,step,()=>Art.dino(198,267,1,Math.floor(level/2),time,
       moving?cycle*Math.PI/12:0,air?Math.max(.001,cycle*Nyd.JUMP/16):0,
-      morph?'idle':state,!!(Math.floor(level)%2),morph?level:undefined),key,flash);
+      morph?'run':state,!!(Math.floor(level)%2),morph?level:undefined),key,flash);
     stamp(c,sprite,x-198*size,y-267*size,size*step)
   }
   function enemy(c,ob,x,y,size,t,speed,form,dx){
+    if(ob.group){
+      for(const part of ob.group){
+        enemy(c,part,x+part.offset*size,y,size,t+part.offset*.013,speed,form,dx+part.offset)
+      }
+      return
+    }
     const bridge=ob.type==='bridge';
     const step=2.7;
     const art=tile(80,bridge?300:66,step,()=>WorldArt.obstacle(ob,108,135,1,t,speed,form,dx));

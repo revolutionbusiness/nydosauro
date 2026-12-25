@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Runner,profile,forms,islands,velocity,sizes,height,JUMP,DURATION,MIDPOINT,TRANSFORM,pose}=require('../core');
+const {Runner,profile,forms,islands,velocity,sizes,height,JUMP,DURATION,MIDPOINT,TRANSFORM,pose,BRAKE,distanceAt}=require('../core');
 const tick=1/120;
 function seed(s){
   return ()=>{s=(s*16807)%2147483647;return s/2147483647}
@@ -21,10 +21,19 @@ test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
   assert.equal(DURATION,120);
   assert.equal(TRANSFORM,6);
   for(let i=0;i<20;i++){
-    const start=velocity(0,i);
-    if(i)for(let t=0;t<=120;t++)assert.ok(velocity(t,i)>velocity(t,i-1));
-    assert.ok(velocity(30,i)>start*1.5);
-    for(let s=1;s<=120;s++)assert.ok(velocity(s,i)>velocity(s-1,i))
+    const slow=i?BRAKE:0,base=velocity(slow,i);
+    if(i){
+      assert.equal(BRAKE,3);
+      assert.equal(velocity(0,i),velocity(120,i-1));
+      for(let j=1;j<=360;j++)assert.ok(velocity(j*tick,i)<velocity((j-1)*tick,i));
+      assert.ok(velocity(120,i)>velocity(120,i-1))
+    }
+    assert.ok(velocity(30,i)>base*1.58);
+    for(let s=slow+1;s<=120;s++)assert.ok(velocity(s,i)>velocity(s-1,i));
+    for(let t=0;t<=120;t+=.25){
+      const traveled=distanceAt(t+tick,i)-distanceAt(t,i);
+      assert.ok(Math.abs(traveled-velocity(t+tick*.5,i)*tick)<.0001)
+    }
   }
 });
 test('il tocco anticipato negli ultimi 145 ms viene eseguito una sola volta all’atterraggio',()=>{
@@ -36,35 +45,44 @@ test('il tocco anticipato negli ultimi 145 ms viene eseguito una sola volta all�
   for(let i=0;i<20;i++)g.step(tick);
   assert.equal(jumps,2);assert.ok(g.y>0);assert.equal(g.queued,0)
 });
-test('più ostacoli a ogni scenario, ritmi casuali e due zone sicure per le trasformazioni',()=>{
-  const intros=new Set(),encounters=new Set();
+test('ritmi diversi, gruppi compatti, trappole a tema e nessuna quota fissa',()=>{
+  const counts=new Set(),encounters=new Set();
   for(const f of islands){
     encounters.add(f.encounter.type);
     for(let i=1;i<=32;i++){
       const g=new Runner(profile(),()=>{},seed(i*237+f.stage));
       g.rank=f.stage*2;g.beginCourse();
-      const arrivals=g.arrivals;
-      if(f.stage===0)intros.add(arrivals[0]);
-      assert.equal(arrivals.length,78+f.stage);
-      let prev=0;
-      for(const t of arrivals){
-        assert.ok(t-prev>=1.09-1e-8&&t-prev<=(prev?1.88:2));
-        assert.ok(t<=59.25||t>=61);
-        prev=t
+      const arrivals=g.stream.arrivals;
+      if(f.stage===0)counts.add(arrivals.length);
+      const gaps=arrivals.slice(1).map((t,j)=>t-arrivals[j]);
+      assert.ok(gaps.every(d=>d>=1.04-1e-8&&d<=2.16));
+      assert.ok(gaps.filter(d=>d<1.24).length>=8);
+      assert.ok(gaps.filter(d=>d>1.71).length>=7);
+      assert.ok(Math.max(...gaps)-Math.min(...gaps)>.75);
+      assert.ok(DURATION-arrivals.at(-1)>=.58-1e-8);
+      // Stop before the endless segment replaces the last arrival.
+      const total=arrivals.length;
+      for(let j=0;j<total-1;j++){
+        g.pos=g.obstacles[j].x;g.spawn()
       }
-      assert.ok(DURATION-prev>=.84&&DURATION-prev<=1.1);
-      const features=[];
-      for(let j=0;j<arrivals.length;j++){
-        const ob=g.obstacles[j];
-        if(ob.special)features.push(ob);
-        g.pos=ob.x;g.spawn()
-      }
-      assert.ok(features.length>=10);
+      const course=g.obstacles.slice(0,total);
+      const features=course.filter(o=>o.special);
       assert.ok(features.some(o=>o.arrival<60)&&features.some(o=>o.arrival>60));
-      assert.ok(features.every(o=>o.type===f.encounter.type))
+      assert.ok(features.every(o=>o.type===f.encounter.type&&!o.group));
+      assert.ok(course.some(o=>o.group?.length===2));
+      assert.ok(course.some(o=>o.group?.length===3));
+      for(const ob of course.filter(o=>o.group)){
+        assert.ok(!ob.special&&ob.h>0);
+        const speed=velocity(ob.arrival,f.stage);
+        for(let j=1;j<ob.group.length;j++){
+          const a=ob.group[j-1],b=ob.group[j];
+          assert.ok(b.offset-a.offset>=a.w+b.w+9.99);
+          assert.ok((b.offset-a.offset)/speed<.15)
+        }
+      }
     }
   }
-  assert.equal(intros.size,32);assert.equal(encounters.size,20)
+  assert.ok(counts.size>=4);assert.equal(encounters.size,20)
 });
 test('un tocco genera un salto di ampiezza costante anche se ripetuto a mezz’aria',()=>{
   const game=new Runner(profile());
@@ -80,7 +98,7 @@ test('la sconfitta azzera le risorse della corsa successiva e conserva il record
   const data=profile(),g=new Runner(data);
   while(!g.over){
     const ob=g.obstacles.find(o=>!o.passed);
-    if(g.level===0&&ob&&!g.air&&ob.arrival-g.stageTime<=.42)g.jump();
+    if(g.level===0&&ob&&!g.air&&ob.at-g.time<=.42)g.jump();
     g.step(tick)
   }
   assert.equal(data.best.level,1);
@@ -115,37 +133,40 @@ test('i colpi di lava e le cannonate viaggiano verso il giocatore e superano la 
     assert.equal(shot(0).x,0);assert.ok(shot(-.1).x<0)
   }
 });
-test('un XP ogni secondo, evoluzione a 60 XP e cambio di scenario dopo due minuti',()=>{
-  const g=new Runner(profile());
+test('la corsa e i salti continuano durante le evoluzioni e tra due scenari',()=>{
+  const g=new Runner(profile(),()=>{},seed(803));
   assert.equal(MIDPOINT,60);assert.ok(!('loot' in g));
-  for(let i=1;i<7200;i++){
-    const o=g.obstacles.find(o=>!o.passed);
-    if(o&&!g.air&&o.arrival-g.stageTime<=.42)g.jump();
+  const jumps=[0,0];
+  let preview,previous=0;
+  for(let i=1;i<=126*120;i++){
+    const ob=g.obstacles.find(o=>!o.passed);
+    if(ob&&!g.air&&ob.at-g.time<=.42){
+      if(g.morph)jumps[g.island]++;
+      g.jump();assert.ok(g.air)
+    }
+    const speed=g.speed;
     g.step(tick);
-    assert.equal(g.morph,0);
-    assert.equal(g.xp,Math.floor(i/120))
+    assert.ok(!g.over);
+    assert.ok(g.pos>previous);
+    assert.ok(Math.abs(g.speed-speed)<2);
+    previous=g.pos;
+    const second=Math.floor(i/120);
+    assert.equal(g.level,Math.floor(second/60));
+    assert.equal(g.xp,second%60);
+    assert.equal(g.gained,second);
+    assert.equal(g.island,Math.floor(second/120));
+    assert.equal(!!g.morph,(second>=60&&second<66)||second>=120&&second<126);
+    if(i===119*120){
+      preview=g.obstacles.find(o=>o.stage===1);
+      assert.ok(preview&&preview.x>g.pos)
+    }
+    if(i===120*120){
+      assert.ok(g.obstacles.includes(preview));
+      assert.ok(Math.abs(g.remaining-120)<1e-7);
+      assert.ok(Math.abs(g.pos-distanceAt(120,0))<1e-6)
+    }
   }
-  g.step(tick);
-  assert.equal(g.xp,60);assert.equal(g.growth,1);
-  const pos=g.pos,time=g.stageTime;assert.ok(g.morph);
-  g.jump();assert.equal(g.air,0);
-  for(let i=0;i<360;i++)g.step(tick);
-  assert.equal(g.level,0);assert.equal(g.origin,0);assert.ok(g.morph);
-  for(let i=0;i<359;i++)g.step(tick);
-  assert.ok(g.morph);g.step(tick);assert.equal(g.morph,0);
-  assert.equal(g.level,1);assert.equal(g.pos,pos);assert.equal(g.stageTime,time);
-  g.step(tick);assert.ok(g.pos>pos);assert.equal(g.island,0);
-  assert.equal(g.xp,0);
-  while(g.stageTime<DURATION-tick-1e-8&&!g.over){
-    const o=g.obstacles.find(o=>!o.passed);
-    if(o&&!g.air&&o.arrival-g.stageTime<=.42)g.jump();
-    g.step(tick)
-  }
-  assert.equal(g.island,0);assert.equal(g.morph,0);
-  g.step(tick);assert.equal(g.island,0);assert.ok(g.morph);
-  assert.equal(g.origin,1);
-  while(g.morph)g.step(tick);
-  assert.equal(g.island,1);assert.equal(g.level,2);assert.equal(g.remaining,120)
+  assert.ok(jumps.every(n=>n>=2))
 });
 test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo con margine di tempo',t=>{
   for(const [round,anticipation] of [.33,.38,.42,.46,.51].entries()){
@@ -160,15 +181,15 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
         recent.push(arg.type);if(recent.length>2)recent.shift()
       }
       if(e==='transform'){
-        assert.ok(Math.abs(g.stageTime-(g.form.elite?120:60))<.00001);
-        assert.equal(g.air,0)
+        assert.ok(Math.abs(g.stageTime-(g.form.elite?60:0))<.00001);
+        assert.equal(g.origin,g.rank-1)
       }
       events[e]=(events[e]||0)+1;
     },seed(918+round));
     g.jump();
     while(g.time<2402&&!g.over&&!g.completed){
       const o=g.obstacles.find(o=>!o.passed);
-      if(o&&!g.morph&&!g.air&&(o.x-g.pos)/g.speed<=anticipation){
+      if(o&&!g.air&&o.at-g.time<=anticipation){
         assert.ok(!jumped.has(o.x));
         jumped.add(o.x);g.jump()
       }
@@ -176,7 +197,7 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
     }
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
-    assert.equal(g.cleared,1750);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
+    assert.equal(g.cleared,jumped.size);assert.ok(g.cleared>1500);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
     assert.ok(g.completed);assert.ok(Math.abs(g.time-2400)<.01);
     assert.equal(events.transform,39);assert.equal(events.resume,39);assert.equal(events.take,undefined)
   }
@@ -191,10 +212,10 @@ test('la corsa infinita continua oltre il livello 40 e i controlli si azzerano d
   g.rank=38;g.beginCourse();
   while(!g.over&&g.time<140){
     const ob=g.obstacles.find(o=>!o.passed);
-    if(!g.air&&!g.morph&&ob&&ob.arrival-g.stageTime<=.41)g.jump();
+    if(!g.air&&ob&&ob.at-g.time<=.41)g.jump();
     g.step(tick)
   }
-  assert.ok(g.completed&&!g.over&&g.cleared>97);
+  assert.ok(g.completed&&!g.over&&g.cleared>85);
   assert.equal(g.level,39);
   while(!g.over)g.step(tick);
   g.reset();

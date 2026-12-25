@@ -92,6 +92,7 @@
     $('play').querySelector('span').textContent=next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
     if(next==='home'){View.reset();record()}
   }
+  const initialSpeed=Nyd.velocity(0);
   function hud(){
     const h=previousHud,f=game.form,level=game.level;
     const s=game.completed?-1:Math.ceil(game.remaining-1e-8);
@@ -104,8 +105,13 @@
     if(game.meters!==h.m)$('distance').textContent=game.meters+' m';
     if(level!==h.level||s!==h.s){
       const clock=s<0?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-      $('stage').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
+      $('route').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
       h.s=s
+    }
+    const speed=Math.round(game.speed/initialSpeed*100);
+    if(speed!==h.speed){
+      $('pace').textContent=(speed/100).toFixed(2).replace('.',',')+'×';
+      h.speed=speed
     }
     const progress=Math.round(game.growth*300)/300;
     if(progress!==h.progress){
@@ -148,7 +154,8 @@
       View.portraitDino('nextDino',next.level);
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
-    $('reason').textContent=game.hit===game.form.encounter.type?game.form.encounter.tip:
+    const group=game.obstacles.some(ob=>ob.group&&ob.type===game.hit&&!ob.passed&&Math.abs(ob.x-game.pos)<ob.w+22);
+    $('reason').textContent=group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
@@ -181,7 +188,7 @@
         acc+=elapsed;
         while(acc>=1/120 && mode==='run'){game.step(1/120);acc-=1/120}
         hud();
-        if(!game.morph&&elapsed>0){
+        if(elapsed>0){
           if(elapsed>.020)late++;
           if(++samples===48){
             // Only lower pixel cost after a sustained run of missed frames.

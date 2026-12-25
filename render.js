@@ -65,83 +65,64 @@ const View=(()=>{
     c.fillRect(x-r,y-k/2,2*r,k);c.fillRect(x-k/2,y-r,k,2*r);
     c.fillRect(x-k,y-k,2*k,2*k)
   }
-  function transform(game,t){
+  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+  const distances=Nyd.islands.map(f=>Nyd.distanceAt(Nyd.DURATION,f.stage));
+  // Three seconds of overlap centred on each boundary. No screen change,
+  // position reset, or frame where the sky, road or approaching enemies vanish.
+  function scenery(game,pos,t,fraction){
+    const stage=game.island,local=pos-game.courseStart;
+    const time=game.stageTime+fraction;
+    const half=1.5;
+    if(stage>0&&time<half){
+      Landscape.sky(c,stage-1,width,floor,pos,t,local+distances[stage-1],
+        {stage,local,amount:smooth(.5+time/(2*half))})
+    }else if(stage<distances.length-1&&time>Nyd.DURATION-half){
+      Landscape.sky(c,stage,width,floor,pos,t,local,
+        {stage:stage+1,local:local-distances[stage],amount:smooth(.5+(time-Nyd.DURATION)/(2*half))})
+    }else Landscape.sky(c,stage,width,floor,pos,t,local)
+  }
+  // The same running sprite changes its joints and equipment. Its contact point
+  // follows the usual jump arc throughout the six-second musical cue.
+  function transform(game,t,y,phase,air){
     const u=1-game.morph/Nyd.TRANSFORM;
-    const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-    const ease=smooth(u/.19)*smooth((1-u)/.16);
-    const charge=smooth((u-.14)/.46),reveal=smooth((u-.6)/.22);
-    const grow=smooth((u-.18)/.5),l=game.origin+grow;
-    const f=Nyd.forms[game.origin+1],gate=!f.elite;
-    const light=smooth((u-.12)/.25)*smooth((.755-u)/.125);
-    const energy=light*(reduced?.42:.87-.12*Math.cos((u-.22)*Math.PI*10));
-    const n=Math.min(width,height),cx=width/2,cy=height*.5;
-    const radius=Math.min(n*.35,height*.215);
-    const size=(portrait?.99:.86)/(1+l*.0043);
-    const tall=Math.min(203,112+l*3.1+16*Math.min(1,l))+20*clamp(l-37,0,1)+27*clamp(l-38,0,1);
-    const zoom=Math.min(radius*1.78/(148+l*3.2),radius*1.6/tall);
-    const bounce=reduced?0:.1*Math.sin(reveal*Math.PI)-.055*light*Math.cos(u*22);
-    const factor=size+(zoom*(1+bounce)-size)*ease;
-    const x=px+(cx+(7+l*.68)*factor-px)*ease;
-    const base=floor-game.y+2;
-    const y=base+(cy+tall*.5*factor-base)*ease;
-    const spin=reduced?0:2*u+charge*1.4+reveal*.45;
+    const f=game.form;
+    const fade=smooth(u/.1)*smooth((1-u)/.21);
+    const grow=smooth((u-.14)/.54),level=game.origin+grow;
+    const flare=smooth((u-.17)/.33)*smooth((.78-u)/.21);
+    const energy=reduced?.13*flare:flare*(.52+.09*Math.sin(u*29));
+    const size=(portrait?.99:.86)/(1+level*.0043);
+    const n=Math.min(width,height);
     c.save();
-
-    c.globalAlpha=ease*.9;c.fillStyle=ink;c.fillRect(0,0,width,height);
-    c.globalAlpha=ease;
-    c.save();c.translate(cx,cy);c.rotate(spin*.18);
-    c.fillStyle='#ffffff18';
-    for(let i=0;i<16;i++){
-      c.rotate(Math.PI/8);
-      for(let j=3;j<12;j++){
-        const s=radius*(.016+j*.005);
-        c.fillRect(-s,-radius*j*.11,s*2,radius*.108)
-      }
-    }
-    c.restore();
-    for(let i=0;i<2;i++){
-      const a=i*Math.PI+spin*2.9,r=radius*(1.02-.42*charge+.5*reveal);
+    if(!reduced){
+      const rise=(62+level*.91)*size;
+      const cy=y-rise,cx=px-14*size;
       for(let j=0;j<20;j++){
-        const v=a-.09*j;
-        c.globalAlpha=ease*(1-j/20);
-        sparkle(cx+r*Math.cos(v),cy+r*Math.sin(v),j===0?n*.03:n*.009)
+        const a=j*2.4+u*5,travel=(j*.618+u*2.8)%1;
+        const x=cx+Math.cos(a)*(rise+20)*(.86+.24*travel);
+        const v=cy+rise*(.75-2.25*travel);
+        const k=3+3*(j%3);
+        c.globalAlpha=fade*Math.sin(Math.PI*travel);
+        c.fillStyle=ink;c.fillRect(x-2,v-k-2,4,2*k+4);c.fillRect(x-k-2,v-2,2*k+4,4);
+        sparkle(x,v,k)
       }
-    }
-    c.globalAlpha=ease;
-    for(let i=0;i<26;i++){
-      const a=i*2.4+spin*.57,d=radius*(1.02+.14*(i%3)+reveal*(i%4)*.1);
-      const h=5+4*Math.sin(spin*4+i);
-      sparkle(cx+d*Math.cos(a),cy+d*Math.sin(a),h)
     }
     c.globalAlpha=1;
-    shadow(x,y+3,56+radius*.42*ease);
-    Pixels.dragon(c,x,y,factor,l,t+u*Nyd.TRANSFORM,0,0,'morph',energy);
-    if(u>.6&&!reduced&&reveal<1){
-      c.globalAlpha=Math.sin(reveal*Math.PI)*.82;
-      const r=radius*(.75+reveal*.93);
-      for(let j=0;j<64;j++){
-        const a=j*Math.PI/32;
-        sparkle(cx+r*Math.cos(a),cy+r*Math.sin(a),n*.012*(1-reveal))
-      }
+    Pixels.dragon(c,px,y,size,level,t,phase,air,'evolving',energy);
+    c.globalAlpha=fade;c.textAlign='center';c.lineJoin='round';
+    const cy=height*(portrait?.245:.207);
+    function title(msg,base,s){
+      c.font=s+'px Jersey,monospace';c.strokeStyle=paper;c.lineWidth=s*.13;c.fillStyle=ink;
+      c.strokeText(msg,width*.5,base,width*.88);c.fillText(msg,width*.5,base,width*.88)
     }
-    c.globalAlpha=ease;c.textAlign='center';
-    function title(msg,y,s,color){
-      c.font=s+'px Jersey,monospace';c.fillStyle=color;
-      c.fillText(msg,cx,y,width*.92)
-    }
-    const above=cy-radius*1.27,below=cy+radius*1.39;
-    const heading=gate?'SCENARIO '+f.stage+' COMPLETATO':'EVOLUZIONE';
-    title(heading,above,n*(height>width*1.35?.084:.07)*1.35*(1+bounce),paper);
-    c.globalAlpha=ease*smooth((u-.64)/.08);
-    title('LV '+(f.level+1)+' · '+f.trait,below,n*.069,paper);
-    title(gate?f.place+'  ·  '+f.encounter.title:Nyd.MIDPOINT+' XP  ·  '+f.place,below+n*.063,n*.049,'#e5e9e9');
+    title(f.elite?'EVOLUZIONE':f.place.toUpperCase(),cy,n*(portrait?.091:.073));
+    title('LV '+(f.level+1)+'  ·  '+f.trait,cy+n*.058,n*.052);
     c.restore()
   }
   function playScene(game,mode,t,death,dt,pos,fraction){
-    const now=game.stageTime+fraction;
+    const until=ob=>(ob.at??ob.arrival)-t;
     const visible=[],holes=[];
     for(const ob of game.obstacles){
-      const dx=ob.x-pos,left=ob.arrival-now;
+      const dx=ob.x-pos,left=until(ob);
       if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
       visible.push(ob);
       if(!ob.h)holes.push({x:px+dx,w:ob.w})
@@ -149,10 +130,9 @@ const View=(()=>{
     Landscape.ground(c,game.island,width,height,floor,pos,holes);
     for(const ob of visible){
       const dx=ob.x-pos;
-      if(ob.special)Pixels.encounter(c,ob,px,floor,dx,ob.arrival-now,t,width);
-      else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,game.form,dx)
+      if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
+      else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,Nyd.islands[ob.stage]||game.form,dx)
     }
-    if(game.morph){transform(game,t);return}
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge'||
       (game.hit===game.form.encounter.type&&!game.form.encounter.h);
     const air=game.air?Math.min(game.air+fraction,Nyd.JUMP):0;
@@ -160,12 +140,13 @@ const View=(()=>{
     const y=floor-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
     if(!pit)shadow(px,floor+2,(1-altitude/340)*52);
     const size=(portrait?.99:.86)/(1+game.level*.0043);
-    Pixels.dragon(c,px,y+2,size,game.level,t,pos*.044,air,hit?'hit':'run');
+    if(game.morph&&!hit)transform(game,t,y+2,pos*.044,air);
+    else Pixels.dragon(c,px,y+2,size,game.level,t,pos*.044,air,hit?'hit':'run');
     effects(dt)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
-    const fraction=mode==='run'&&!game.morph?residual:0;
+    const fraction=mode==='run'?residual:0;
     const pos=game.pos+game.speed*fraction;
     if(!home)t=game.time+fraction;
     // Replace every device pixel before any world transforms, clips or overlays.
@@ -174,11 +155,14 @@ const View=(()=>{
     c.fillStyle=paper;c.fillRect(0,0,canvas.width,canvas.height);
     c.setTransform(sx,0,0,sy,0,0);
     c.imageSmoothingEnabled=false;Art.set(c);
-    Landscape.sky(c,home?0:game.island,width,floor,home?0:pos-game.courseStart,t,home);
     if(home){
+      Landscape.sky(c,0,width,floor,0,t);
       Landscape.ground(c,0,width,height,floor,0,[]);
       opening(save,t)
-    }else playScene(game,mode,t,death,dt,pos,fraction)
+    }else{
+      scenery(game,pos,t,fraction);
+      playScene(game,mode,t,death,dt,pos,fraction)
+    }
   }
   canvas.addEventListener?.('contextrestored',()=>{
     Landscape.clear();Pixels.clear();resize()
