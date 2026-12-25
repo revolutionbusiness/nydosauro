@@ -10,6 +10,7 @@ function seed(s){
 test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
   assert.equal(islands.length,20);
   assert.equal(forms.length,40);
+  assert.equal(new Set(forms.map(f=>f.trait)).size,40);
   assert.equal(new Set(islands.map(f=>f.bg)).size,20);
   islands.forEach((f,i)=>{
     const data=fs.readFileSync('assets/'+f.bg+'.webp');

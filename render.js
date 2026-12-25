@@ -70,8 +70,8 @@ const View=(()=>{
     g.clearRect(0,0,w,h);
     set(g);
     const f=Nyd.forms[level];
-    const factor=Math.min(w/(149+level*2.76),h/(118+level*1.4));
-    dino(w*(.53+.03*level/39),h-4,factor,f.stage,.2,0,0,'idle',f.elite);
+    const factor=Math.min(w/(157+level*3.7),h/(level<1?118:147+level*2));
+    dino(w*(.53+.068*level/39),h-4,factor,f.stage,.2,0,0,'idle',f.elite);
     set(c);
   }
   function reset(){

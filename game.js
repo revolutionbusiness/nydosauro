@@ -84,8 +84,7 @@
     }
     if(type==='evolve'){
       const l=game.level, f=game.form;
-      notify(f.elite?'EVOLUZIONE':'SCENARIO '+(f.stage+1)+'  ·  '+f.place.toUpperCase(),
-        'LIVELLO '+(l+1),Nyd.power(l));
+      notify('LIVELLO '+(l+1)+'  /  40', f.trait, Nyd.power(l));
       fx(255,1310,.5,.13,'triangle');fx(920,1800,.5,.08,'sine',.17)
     }
     if(type==='guard'){
@@ -115,7 +114,7 @@
     $('total').textContent=game.meters+' m';
     $('stats').textContent='Record '+save.best.m+' m   ·   '+game.gained+' XP   ·   '+game.gems+' gemme';
     View.portraitDino('finalDino',game.level);
-    $('finalLevel').textContent='LIVELLO '+(game.level+1);
+    $('finalLevel').textContent='LV '+(game.level+1)+' · '+game.form.trait;
     const next=Nyd.forms[game.level+1];
     $('nextWrap').hidden=!next;
     if(next){

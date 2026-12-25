@@ -1,6 +1,6 @@
 # Nydosauro
 
-[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Guarda le 40 evoluzioni](evoluzioni.jpg)
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Guarda le 40 evoluzioni](evoluzioni.jpg)
 
 Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
 

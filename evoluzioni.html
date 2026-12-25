@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092541">
+<title>Le 40 evoluzioni · Nydosauro</title>
+<link rel="icon" type="image/png" href="assets/icona.png">
+<style>
+@font-face{font-family:Lilita;src:url('assets/LilitaOne.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{font:400 18px/1 Lilita,system-ui,sans-serif;background:#092541;color:white}
+main{width:100%;height:100%;min-height:475px;display:grid;grid-template-rows:auto auto 1fr auto;position:relative;overflow:hidden;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center;isolation:isolate;user-select:none;gap:12px}
+#scene,main:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+main:before{content:'';background:linear-gradient(#03233ccf,#08253f44 50%,#05223ff5 93%);z-index:-1}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1024px);margin:auto}
+header{height:46px}
+header span,h1{color:#ffe363;letter-spacing:.015em;text-shadow:0 3px 0 #04213d,0 6px 12px #061b38ba;paint-order:stroke fill;-webkit-text-stroke:.13em #04213d}
+header span{font-size:clamp(23px,6.6vw,36px);transform:rotate(-3deg)}
+button,a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:white;font:inherit;background:#0a3554e6;padding:10px 20px;min-height:46px;min-width:46px;border:2px solid #cfeefa9e;box-shadow:0 3px 0 #041b30;border-radius:26px;cursor:pointer;touch-action:manipulation;white-space:nowrap;gap:6px}
+button:active,a:active{transform:translateY(2px)}
+button:disabled{opacity:.42;cursor:default}
+a{background:linear-gradient(#ffe964,#ffbe13);color:#082642;border:3px solid #0b2840}
+h1{font-size:clamp(32px,6.4vmin,68px);margin:7px 0 0}
+#stage,#xp{font-size:clamp(16px,2.7vmin,25px);text-shadow:0 2px 3px #042541}
+#stage{letter-spacing:.06em;text-transform:uppercase;margin-top:1.6vh}
+#figure{position:relative;margin:0 auto;width:min(100%,1000px);min-height:100px;touch-action:pan-y}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+footer{width:min(97%,680px);flex-direction:column;gap:clamp(10px,2.4vh,24px)}
+.row{gap:14px}
+#bar{flex:1;min-width:0}
+#level{display:block;font-size:clamp(21px,4vmin,36px);color:#ffde51;margin-bottom:4px;text-shadow:0 2px 2px #042541}
+input{display:block;width:100%;margin:0;accent-color:#ffca1c;height:30px;cursor:grab;touch-action:none}
+.arrow{width:clamp(47px,9vmin,70px);height:clamp(47px,9vmin,70px);font-size:38px;line-height:1;padding:0 0 6px;border-radius:50%}
+.tools{display:flex;gap:10px;font-size:clamp(15px,3vmin,20px)}
+.tools button{padding:9px 16px}
+#auto{min-width:126px}
+#xp{color:#fffcde}
+@media(min-aspect-ratio:3/2) and (max-height:520px){
+main{min-height:280px;padding:8px 20px;gap:6px;grid-template-rows:auto 1fr auto;grid-template-columns:52% 48%}
+header{grid-column:1/3;height:39px}
+header a{min-height:36px;padding:6px 15px}
+#figure{grid-column:1;grid-row:2/4}
+#name,footer{grid-column:2;align-self:center}
+footer{padding-bottom:10px}
+h1{font-size:29px}#stage{margin-top:5px;font-size:14px}
+.tools button{min-height:36px;font-size:14px;padding:6px 10px}
+}
+</style>
+<script src="core.js?v=2"></script>
+<script src="dino.js?v=2"></script>
+</head>
+<body>
+<main>
+<img id="scene" alt="" src="assets/lagoon.webp">
+<header><span>NYDOSAURO</span><a href="./index.html">▶ GIOCA</a></header>
+<div id="name" aria-live="polite"><div id="stage"></div><h1></h1></div>
+<div id="figure"><canvas id="preview" aria-label="Anteprima animata del dinosauro"></canvas></div>
+<footer>
+  <div id="xp"></div>
+  <div class="row">
+    <button class="arrow" id="prev" aria-label="Livello precedente">‹</button>
+    <div id="bar"><label id="level" for="slider"></label><input id="slider" type="range" min="1" max="40" value="1" step="1" aria-label="Livello da visualizzare"></div>
+    <button class="arrow" id="next" aria-label="Livello successivo">›</button>
+  </div>
+  <div class="tools"><button id="auto">▶ Riproduci</button><button id="compare">Confronta</button></div>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('preview'),c=canvas.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let level=0,duo=false,auto=0,swipe=0,lastPaint=-100;
+function resize(){
+  const ratio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio));
+  canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio));
+  Art.set(c)
+}
+function select(n){
+  const before=level;
+  level=Math.min(39,Math.max(0,n));
+  const f=Nyd.forms[level];
+  if(f.stage!==Nyd.forms[before].stage)$('scene').src='assets/'+f.bg+'.webp';
+  document.querySelector('h1').textContent=f.trait;
+  $('stage').textContent=(f.stage+1)+' / 20 · '+f.place;
+  $('level').textContent='LIVELLO '+(level+1)+' / 40';
+  $('xp').textContent=f.xp+' XP   ·   Scudo ogni '+f.cost+' gemme';
+  $('slider').value=level+1;$('prev').disabled=level===0;$('next').disabled=level===39;
+  if(level===39)stopSequence();
+  draw(performance.now())
+}
+function stopSequence(){clearInterval(auto);auto=0;$('auto').textContent='▶ Riproduci'}
+function to(i){stopSequence();select(i)}
+$('auto').onclick=()=>{
+  if(auto){stopSequence();return}
+  if(level===39)select(0);
+  $('auto').textContent='Ⅱ Pausa';
+  auto=setInterval(()=>select(level+1),1650)
+};
+$('compare').onclick=()=>{
+  duo=!duo;$('compare').textContent=duo?'Forma singola':'Confronta';
+  if(level===0&&duo)select(1);draw(performance.now())
+};
+$('prev').onclick=()=>to(level-1);$('next').onclick=()=>to(level+1);
+$('slider').oninput=e=>to(Number(e.target.value)-1);
+canvas.addEventListener('pointerdown',e=>{swipe=e.clientX;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',e=>{const d=e.clientX-swipe;if(Math.abs(d)>30)to(level+(d<0?1:-1))});
+window.addEventListener('keydown',e=>{
+  if(e.target===$('slider'))return;
+  if(['ArrowRight','ArrowLeft'].includes(e.key))to(level+(e.key==='ArrowRight'?1:-1))
+});
+function draw(ms){
+  const t=reduce?.4:ms/1000;
+  const w=canvas.width,h=canvas.height;
+  c.clearRect(0,0,w,h);
+  const maxLevel=duo?Math.max(1,level):level;
+  const total=duo?2:1, cell=w/total;
+  const s=Math.min(cell/(200+maxLevel*2.35),h/(duo?276:236));
+  for(let i=0;i<total;i++){
+    const f=Nyd.forms[maxLevel-total+1+i];
+    const x=(i+.5)*cell,y=h*.5+(duo?63:85)*s;
+    const dx=x+(7+maxLevel*.68)*s;
+    Art.glow(x,y-80*s,Math.min(113*s,cell*.49),'#fff6dba1');
+    Art.oval(x,y,cell*.4>115*s?115*s:cell*.4,10*s,'#11233899');
+    Art.shadow(x,y,70*s);
+    Art.dino(dx,y,s,f.stage,t,0,0,'idle',f.elite);
+    if(duo){
+      c.font=20*s+'px Lilita';c.textAlign='center';c.lineWidth=5*s;c.strokeStyle='#082841';c.fillStyle= i===0?'white':'#ffdf45';
+      const text='LV '+(f.level+1);
+      c.strokeText(text,x,y+34*s);c.fillText(text,x,y+34*s)
+    }
+  }
+}
+function frame(ms){
+  if(ms-lastPaint>33){draw(ms);lastPaint=ms}
+  requestAnimationFrame(frame)
+}
+new ResizeObserver(resize).observe($('figure'));
+resize();select(0);requestAnimationFrame(frame);
+</script>
+</body></html>

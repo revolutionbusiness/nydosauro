@@ -24,6 +24,18 @@ const Nyd = (() => {
     [2645,'Celestiale','Portale infinito','eternity','fff991 ff9d16 ffed98 92fdff ffd962','ptsbmc']
   ];
   const hazards={p:'plant',c:'crab',b:'bridge',s:'crystal',m:'magma',t:'totem'};
+  const traits=[
+    'Cucciolo','Cresta ramata','Corna di lava','Coda a lama',
+    'Segni lunari','Vela dorsale','Fascia del ronin','Elmo a mezzaluna',
+    'Collare del faraone','Occhio del Sole','Pinne marine','Corno di tritone',
+    'Piume di giada','Zanne titaniche','Cresta glaciale','Visiera di ghiaccio',
+    'Gambali di bronzo','Coda a mazza','Elmo del guardiano','Pennacchio reale',
+    'Prime ali','Ali spiegate','Lente del tempo','Ali meccaniche',
+    'Tricorno pirata','Barba del capitano','Corna a spirale','Ali dentate',
+    'Muso corazzato','Ali di magma','Drago di cristallo','Ali di quarzo',
+    'Visore laser','Mascella d’oro','Orbita solare','Doppie ali',
+    'Corona del tuono','Ali di fulmine','Aureola celeste','Drago supremo'
+  ];
   const islands=table.map(([xp,name,place,bg,colors,sequence],i)=>{
     const [skin,shade,trim,crest,grass]=colors.split(' ').map(c=>'#'+c);
     return {xp,name,place,bg,skin,shade,trim,crest,grass,stage:i, dangers:[...sequence].map(c=>hazards[c])};
@@ -31,7 +43,7 @@ const Nyd = (() => {
   const forms=islands.flatMap((f,i)=>[false,true].map(elite=>{
     const level=2*i+Number(elite);
     const next=islands[i+1]?.xp??2895;
-    return {...f,elite,level,xp:elite?Math.floor((f.xp+next)/2):f.xp,
+    return {...f,elite,level,trait:traits[level],xp:elite?Math.floor((f.xp+next)/2):f.xp,
       magnet:60+level*1.25, cost:22-Math.floor(level/4), armor:level>=19?2:1};
   }));
   const sizes = {
