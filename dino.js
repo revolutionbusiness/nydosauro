@@ -76,6 +76,22 @@ const Art = (() => {
     return {age,skin,mid,shade,bone,horn,grow,n:level+1};
   }
   const growth=Nyd.forms.map((_,i)=>anatomy(i));
+  // Each joint grows from its own pivot. The skull, pupil, back and legs share
+  // one continuous age, even while a headpiece or a wing is changing shape.
+  function sprout(f,n){return clamp(f.age*39+2-n)}
+  function pivot(x,y,s,draw,sy=s){
+    if(s<.001||sy<.001)return;
+    if(s===1&&sy===1){draw();return}
+    c.save();c.translate(x,y);c.scale(s,sy);c.translate(-x,-y);
+    draw();c.restore()
+  }
+  function joint(f,x,y,groups,draw){
+    if(!f.motion){draw(f.n);return}
+    const {from,mix}=f.motion;
+    if(!groups.includes(from+1)){draw(f.n);return}
+    const amount=mix<.5?1-2*mix:2*mix-1;
+    pivot(x,y,Math.sqrt(amount),()=>draw(mix<.5?from:from+1),amount)
+  }
   function spike(x,y,h,a,w,f,brass=false){
     if(h<1)return;
     at(x,y,w,a,()=>{
@@ -91,7 +107,7 @@ const Art = (() => {
     at(x,y,1+f.age*.26,angle,()=>{
       p('M-8 -29Q-20 -24 -12 -11L-11 -5Q-10 1 -5 1L11 1Q18 1 16 -5Q14 -11 5 -11L6 -23Z',far?f.shade:gradient(-23,0,f.skin,f.mid,f.shade),ink,3);
       if(f.age>.2)line('M-8 -13L2 -15',f.shade,2.1);
-      if(f.n>=17)p('M-14 -22L0 -29 10 -24 7 -9 -12 -9Z',gradient(-28,-9,f.bone,f.horn),ink,2.1);
+      if(f.n>=17)pivot(0,-11,sprout(f,17),()=>p('M-14 -22L0 -29 10 -24 7 -9 -12 -9Z',gradient(-28,-9,f.bone,f.horn),ink,2.1));
       if(f.n>=20)line('M-10 -10L6 -11',f.bone,3);
       const n=f.grow(4);
       at(6,0,1+n*.8,0,()=>{
@@ -105,14 +121,19 @@ const Art = (() => {
     const flap=(air?.14:.05)*Math.sin(t*7);
     const brass=gradient(-92,-12,'#fff2b0','#d29950','#7f532a');
     const ice=gradient(-104,-11,'#ffffff','#96c0cd','#496578');
-    const amount=n===21?.7:n<24?.87:n<30?.95:1;
+    const amount=.7*sprout(f,21)+.17*sprout(f,22)+.08*sprout(f,24)+.05*sprout(f,30);
+    if(amount<.001)return;
     at(-27,-50,amount,flap+.02,()=>{
       if(n>=36){
         // The second wing projects distinctly below the main membrane.
-        p('M-16 -23Q-50 37 -118 -3L-78 -17 -119 -32 -23 -53Z',
-          n>=38?brass:ice,ink,3.8);
-        line('M-89 -5L-34 -21',white,3)
+        pivot(-16,-23,sprout(f,36),()=>{
+          p('M-16 -23Q-50 37 -118 -3L-78 -17 -119 -32 -23 -53Z',
+            n>=38?brass:ice,ink,3.8);
+          line('M-89 -5L-34 -21',white,3)
+        })
       }
+      const fold=f.motion&&[28,30,32,38,40].includes(f.motion.from+1)?Math.sin(f.motion.mix*Math.PI):0;
+      pivot(0,0,1-.19*fold,()=>{
       if(n<28){
         const membrane=gradient(-88,0,f.skin,f.mid,f.shade);
         p('M9 10Q-36 -16 -53 -4Q-62 -32 -86 -28Q-88 -52 -118 -53Q-91 -99 -48 -95Q-43 -38 9 10Z',membrane,ink,3.6);
@@ -123,7 +144,7 @@ const Art = (() => {
         line('M5 8Q-45 -38 -48 -95Q-89 -99 -117 -53',ink,7);
         line('M5 8Q-45 -38 -48 -95Q-89 -99 -117 -53',n>=24?f.bone:f.skin,3);
         if(n>=24){
-          at(-61,-77,1,-t*.65,()=>{
+          at(-61,-77,Math.max(.001,sprout(f,24)),-t*.65,()=>{
             for(let j=0;j<8;j++)at(0,0,1,Math.PI*j/4,()=>p('M-5 -14V-24H5V-14Z',f.bone,ink,2));
             oval(0,0,18,18,f.horn,ink,3);oval(0,0,11,11,f.shade,ink,2);oval(0,0,5,5,f.bone)
           })
@@ -145,6 +166,7 @@ const Art = (() => {
         p('M-3 -8Q-72 -2 -132 -46L-93 -44 -137 -84 -95 -71 -105 -143Q-13 -103 -3 -8Z',gradient(-110,-10,white,'#ffecb6','#cd9040'),ink,3.5);
         line('M-93 -122L-32 -40 -102 -68 -53 -30 -96 -39',f.horn,4)
       }
+      },1-.54*fold)
     })
   }
   // Motifs are engraved in a single bronze clasp that grows into a shoulder plate.
@@ -162,7 +184,7 @@ const Art = (() => {
   ];
   function plate(f,i){
     if(i===0)return;
-    at(-13,-44,.65+f.age*.62,-.14,()=>{
+    at(-13,-44,(.65+f.age*.62)*sprout(f,2),-.14,()=>{
       p('M-15 -9L0 -17 15 -9Q17 10 0 17Q-17 10 -15 -9Z',gradient(-17,15,'#fff0ae','#b38448','#6c4632'),ink,3);
       p('M-11 -6L0 -12 11 -6Q11 7 0 12Q-11 7 -11 -6Z',f.shade,ink,1.6);
       line(glyphs[i>>1],f.bone,2.2)
@@ -174,7 +196,7 @@ const Art = (() => {
       p('M3 16Q-36 19 -54 -14Q-58 -23 -49 -18Q-32 -6 -18 -11L5 -19',fill,ink,2.6);
       p('M-47 -12Q-33 1 -8 3Q-34 7 -47 -12',f.bone);
       if(g>0&&f.n<=20){
-        at(-51,-15,.68+.23*g,.15,()=>{
+        at(-51,-15,(.68+.23*g)*sprout(f,3)*(1-sprout(f,21)),.15,()=>{
           if(f.n<18){
           p('M8 -5L-6 -18 -7 -11 -24 -23 -16 -3 -21 1 3 6Z',f.horn,ink,2.8);
           p('M-20 -18L-6 -8 3 1 -13 -3Z',f.bone);
@@ -201,8 +223,10 @@ const Art = (() => {
       for(let j=0;j<3;j++)spike(-18+j*10,-81-13*Math.sin(.62+j*.72),12,-.74,9,f);
     }else if(n<=8){
       if(n>=3){
-        p(antler,metal,ink,3);
-        line('M-42 -111Q-34 -99 -18 -95',f.bone,2.4)
+        pivot(-10,-94,sprout(f,3),()=>{
+          p(antler,metal,ink,3);
+          line('M-42 -111Q-34 -99 -18 -95',f.bone,2.4)
+        })
       }
       p(n<4?'M-14 -88Q-29 -115 -22 -121L-10 -114Q-5 -130 3 -122L20 -98 13 -85Z':
         'M-12 -90L-26 -131 -6 -115 -3 -133Q15 -119 20 -95Z',red,ink,3);
@@ -210,14 +234,16 @@ const Art = (() => {
       p('M-8 -44L-49 -43 -39 -93Q-30 -117 5 -113Q29 -109 32 -92L-3 -86Z',f.shade,ink,3);
       line('M-36 -91L-19 -88M-39 -79L-17 -76M-41 -67L-13 -64M-43 -55L-11 -52',f.bone,4.7);
       if(n===10){
-        oval(3,-118,20,20,metal,ink,3);
-        oval(3,-118,13,13,'#c96936',ink,2.3);shine(3,-118,8,f.bone)
+        pivot(3,-106,sprout(f,10),()=>{
+          oval(3,-118,20,20,metal,ink,3);
+          oval(3,-118,13,13,'#c96936',ink,2.3);shine(3,-118,8,f.bone)
+        })
       }
     }else if(n<=12){
       p('M15 -87Q-6 -121 -43 -124L-34 -106 -55 -103 -36 -86 -52 -78 -18 -61Z',
         gradient(-119,-56,f.bone,f.skin,f.mid),ink,3);
       line('M-31 -113L-13 -95M-43 -99L-20 -89M-40 -79L-20 -78',f.shade,2.3);
-      if(n===12){spike(45,-80,32,.35,9,f);spike(32,-83,18,.05,6,f)}
+      if(n===12){spike(45,-80,32*sprout(f,12),.35,9,f);spike(32,-83,18*sprout(f,12),.05,6,f)}
     }else if(n<=14){
       for(let j=0;j<4;j++)at(-14+8*j,-89,1,-1.25+j*.36,()=>{
         p('M-1 5Q-16 -23 -6 -41L0 -54Q16 -39 7 -21Q5 -8 -1 5Z',j===1?metal:f.mid,ink,2.2);
@@ -232,7 +258,7 @@ const Art = (() => {
         gradient(-124,-96,'#cc8c54','#673e34'),ink,3);
       line('M-17 -104L23 -105','#3d3031',6)
     }else if(n<=22){
-      if(n>=20)p('M6 -110Q5 -147 -43 -144L-60 -122 -42 -127 -45 -117Q-20 -131 -8 -105Z',red,ink,3);
+      if(n>=20)pivot(0,-108,sprout(f,20),()=>p('M6 -110Q5 -147 -43 -144L-60 -122 -42 -127 -45 -117Q-20 -131 -8 -105Z',red,ink,3));
     }else if(n<=24){
       p('M-17 -89Q-23 -131 6 -125Q27 -122 28 -90Z',metal,ink,3);
       line('M-18 -109L28 -113',f.shade,7)
@@ -317,7 +343,7 @@ const Art = (() => {
       p('M-23 -74L-25 -98 3 -112 27 -93 10 -94 -2 -85Z',steel,ink,3);
       oval(-10,-94,8,8,f.shade,ink,2);shine(-10,-94,7,f.bone)
     }else if(n>=37){
-      if(n>=39)oval(4,(n===40?-169:-149)+2*Math.sin(t*5),39,6.2,null,'#fff2ad',4,-.055);
+      if(n>=39)oval(4,-132-17*sprout(f,39)-20*sprout(f,40)+2*Math.sin(t*5),39*sprout(f,39),6.2*sprout(f,39),null,'#fff2ad',4,-.055);
       p(n===40?'M-23 -86L-36 -135 -10 -119 1 -152 13 -121 36 -137 28 -91 4 -98Z':
         'M-19 -85L-28 -119 -9 -108 3 -131 17 -110 32 -117 28 -91 4 -98Z',bronze,ink,3);
       if(n===40){
@@ -332,7 +358,7 @@ const Art = (() => {
     // The brow lowers as the snout and jaw grow. The eye stays centred in the skull.
     at(0,0,1+.31*a,-.04*a,()=>{
       for(let j=0;j<4;j++)spike(-18+j*10,-81-13*Math.sin(.62+j*.72),12+f.grow(3+j*2)*15,-.74,9,f);
-      crest(f,lvl+1,t);
+      joint(f,0,-94,[2,9,11,13,15,17,19,23,25,27,29,31,33,35,37,39],n=>crest(f,n,t));
       p('M-17 -56C-35 -78 -18 -104 10 -101Q30 -102 36 -86Q61 -89 62 -69Q65 -48 40 -46Q29 -38 3 -43Q-11 -45 -17 -56Z',
         gradient(-101,-43,f.skin,f.skin,f.mid,f.shade),ink,3.3);
       p('M-12 -63Q-5 -54 8 -58Q33 -53 60 -68Q61 -50 39 -48C22 -37 -11 -46 -12 -63Z',f.bone);
@@ -358,16 +384,21 @@ const Art = (() => {
           p('M11 8Q19 2 29 7Q22 12 11 8','#df7870');
           p('M4 1L9 6 12 2ZM27 2L31 6 33 0Z',white);
           if(lvl>=4)at(17,2,1,0,()=>p('M-3 0L1 6 4 0Z',white),.8+a*.47);
-          if(lvl>=13)p('M-5 -1L4 22 9 1ZM28 0L33 17 36 -1Z',white,ink,1.8);
+          if(lvl>=13)pivot(0,0,1,()=>p('M-5 -1L4 22 9 1ZM28 0L33 17 36 -1Z',white,ink,1.8),sprout(f,14));
           line('M-4 2Q-4 -2 1 -3',ink,2.4);
         },1+.15*a)
       }
       if(a>.26 && lvl<18)line('M-14 -65L-5 -62M-16 -71L-7 -67',f.bone,1.7);
-      armor(f,lvl+1,t)
+      joint(f,0,-92,[5,7,8,9,11,13,15,16,17,19,23,25,27,29,31,33,35,37],n=>armor(f,n,t))
     });
   }
-  function dino(x,y,size,stage,t,phase,air=0,state='run',elite=false){
-    const lvl=2*stage+Number(elite),f=growth[lvl], a=f.age;
+  function dino(x,y,size,stage,t,phase,air=0,state='run',elite=false,ageLevel=2*stage+Number(elite)){
+    const from=Math.floor(ageLevel),mix=ageLevel-from;
+    const lvl=mix?from+1:from,f=mix?anatomy(ageLevel):growth[lvl],a=f.age;
+    if(mix){
+      f.n=lvl+1;f.motion={from:from+1,mix};
+      if([18,28,30,32,38,40].includes(f.n)&&mix<.5)f.n--;
+    }
     const running=state==='run', leap=air>0, hurt=state==='hit';
     const z=leap?air/Nyd.JUMP:0;
     const breath=Math.sin(t*3.1), sway=running?Math.sin(phase):0;
@@ -383,8 +414,9 @@ const Art = (() => {
       c.save();c.translate(0,-42-bob-a*12);c.rotate(tilt);c.translate(0,42);
       if(leap||hurt)foot(f,8,-7,-.55,true);
       drawTail(f,t,f.grow(3,23));
-      if(lvl>=5&&lvl<20){
-        at(-31,-47,1,0,()=>{
+      const sail=sprout(f,6)*(1-sprout(f,21));
+      if(sail>.001){
+        at(-31,-47,sail,0,()=>{
           p('M4 0L-20 -4 -46 -38 -25 -32 -32 -56 -12 -41 -8 -55 8 -24Z',
             gradient(-60,0,lvl>=14?'#dcebf0':f.bone,f.mid,f.shade),ink,3);
           line('M-24 -42L-14 -22',f.bone,2.5)
@@ -396,7 +428,7 @@ const Art = (() => {
         p('M9 -16Q4 11 -15 16C0 22 23 18 26 3Q27 -6 22 -17Z',f.bone);
         oval(-19,-5,5,4,f.shade);oval(-28,0,3,2.8,f.shade);
       },1+.23*a);
-      if(lvl<20)at(-14,-56,1,-.07+Math.sin(t*7)*.09,()=>{
+      if(ageLevel<20)at(-14,-56,1-sprout(f,21),-.07+Math.sin(t*7)*.09,()=>{
         p('M4 -2Q-22 -8 -31 5T-55 13L-45 18 -46 23Q-30 24 -22 15T4 7Z','#862c29',ink,2.6);
         p('M0 -2C-22 -16 -31 4 -58 -13L-53 -1 -59 5C-34 16 -23 -3 2 9Z','#be5031',ink,2.8);
         line('M-47 -4Q-39 1 -27 -2','#ffad54',2.8);

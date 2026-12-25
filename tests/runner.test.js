@@ -76,11 +76,14 @@ test('la trasformazione ferma il mondo e il tempo, poi riparte nello stesso scen
   g.stageTime=80;g.step(tick);
   const pos=g.pos,time=g.stageTime;assert.ok(g.morph);
   g.jump();assert.equal(g.air,0);
+  for(let i=0;i<192;i++)g.step(tick);
+  assert.equal(g.level,0);assert.equal(g.origin,0);assert.ok(g.morph);
   while(g.morph)g.step(tick);
   assert.equal(g.level,1);assert.equal(g.pos,pos);assert.equal(g.stageTime,time);
   g.step(tick);assert.ok(g.pos>pos);assert.equal(g.island,0);
   g.stageTime=DURATION-2*tick;g.step(tick);assert.equal(g.island,0);
   g.step(tick);assert.equal(g.island,0);assert.ok(g.morph);
+  assert.equal(g.origin,1);
   while(g.morph)g.step(tick);
   assert.equal(g.island,1);assert.equal(g.level,2);assert.equal(g.remaining,180)
 });

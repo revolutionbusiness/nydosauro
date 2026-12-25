@@ -73,7 +73,7 @@ const Nyd = (() => {
     get island(){return this.form.stage}
     reset(){
       Object.assign(this,{pos:0, time:0, y:0, air:0, queued:0, speed:velocity(0),
-        rank:0,stageTime:0,baseXP:0,morph:0,completed:false,
+        rank:0,stageTime:0,baseXP:0,morph:0,origin:0,completed:false,
         guards:0, charge:0, gems:0, gained:0, grace:0, cleared:0, streak:0,
         obstacles:[], loot:[], next:1040, serial:0, last:'', over:false, hit:'', newRecord:false});
       this.spawn();
@@ -157,7 +157,7 @@ const Nyd = (() => {
         const before=this.morph;
         this.morph=Math.max(0,before-dt);
         if(this.morph<1e-8)this.morph=0;
-        if(before>TRANSFORM/2&&this.morph<=TRANSFORM/2)this.changeForm();
+        if(before>TRANSFORM*.32&&this.morph<=TRANSFORM*.32)this.changeForm();
         if(!this.morph)this.report('resume',this.rank);
         return;
       }
@@ -207,6 +207,7 @@ const Nyd = (() => {
         this.report('complete');
       }else if(finish||(!this.form.elite&&!this.air&&this.growth>=1&&
         !this.obstacles.some(o=>!o.passed&&o.x-this.pos<this.speed*.8))){
+        this.origin=this.rank;
         this.morph=TRANSFORM;
         this.report('transform');
       }

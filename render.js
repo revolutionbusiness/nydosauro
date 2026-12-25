@@ -254,22 +254,42 @@ const View=(()=>{
       gem(gx,gy+4*Math.sin(t*3+j*.8),portrait?23:19,t+j);
     }
   }
-  // Three beats: lift the current form, gather the light, reveal the next silhouette.
+  // Only the moving body is lit. Preserve its alpha so the scenery stays visible.
+  let aura;
+  function luminousDino(x,y,size,age,t,energy){
+    if(!aura){
+      aura=document.createElement('canvas');aura.width=aura.height=768;
+    }
+    const g=aura.getContext('2d');
+    g.clearRect(0,0,768,768);
+    g.save();set(g);
+    dino(450,650,2.4,0,t,0,0,'idle',false,age);
+    if(energy>0){
+      g.globalCompositeOperation='source-atop';
+      g.globalAlpha=energy;
+      const light=g.createLinearGradient(0,80,0,660);
+      light.addColorStop(0,'#ccffff');light.addColorStop(.58,'#ffffff');light.addColorStop(1,'#b3edff');
+      g.fillStyle=light;g.fillRect(0,0,768,768)
+    }
+    g.restore();set(c);
+    const k=size/2.4;
+    c.drawImage(aura,x-450*k,y-650*k,768*k,768*k);
+  }
   function transform(game,t){
-    const u=1-game.morph/Nyd.TRANSFORM, changed=u>=.5;
+    const u=1-game.morph/Nyd.TRANSFORM;
     const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-    const ease=smooth(u/.2)*smooth((1-u)/.18);
-    const charge=smooth((u-.22)/.28);
-    const reveal=smooth((u-.5)/.22);
-    const burst=reduced?0:Math.exp(-((u-.5)**2)*540);
-    const f=game.form,l=game.level;
-    const gate=changed?!f.elite:f.elite;
+    const ease=smooth(u/.19)*smooth((1-u)/.16);
+    const charge=smooth((u-.14)/.46),reveal=smooth((u-.6)/.22);
+    const grow=smooth((u-.18)/.5),l=game.origin+grow;
+    const f=Nyd.forms[game.origin+1],gate=!f.elite;
+    const light=smooth((u-.12)/.25)*smooth((.755-u)/.125);
+    const energy=light*(reduced?.42:.87-.12*Math.cos((u-.22)*Math.PI*10));
     const n=Math.min(width,height),cx=width/2,cy=height*.5;
     const radius=Math.min(n*.35,height*.215);
     const size=(portrait?.99:.86)/(1+l*.0043);
-    const tall=l===39?250:l===38?223:Math.min(203,112+l*3.1+(l>0?16:0));
+    const tall=Math.min(203,112+l*3.1+16*Math.min(1,l))+20*clamp(l-37,0,1)+27*clamp(l-38,0,1);
     const zoom=Math.min(radius*1.78/(148+l*3.2),radius*1.6/tall);
-    const bounce=reduced?0:changed?.12*Math.sin(reveal*Math.PI):-.07*charge;
+    const bounce=reduced?0:.1*Math.sin(reveal*Math.PI)-.055*light*Math.cos(u*22);
     const factor=size+(zoom*(1+bounce)-size)*ease;
     const x=px+(cx+(7+l*.68)*factor-px)*ease;
     const base=floor-game.y+2;
@@ -278,7 +298,8 @@ const View=(()=>{
     c.save();
     c.fillStyle='rgba(4,21,52,'+.8*ease+')';c.fillRect(0,0,width,height);
     c.globalAlpha=ease;
-    glow(cx,cy,radius*1.75,changed?'#ffcd52ee':'#5eefffee');
+    glow(cx,cy,radius*1.75,'#5eefffee');
+    c.globalAlpha=ease*reveal;glow(cx,cy,radius*1.75,'#ffcd52ff');c.globalAlpha=ease;
     // A fan of soft light behind the face and the tips of the wings.
     c.save();c.translate(cx,cy);c.rotate(spin*.18);
     const rays=c.createRadialGradient(0,0,radius*.32,0,0,radius*1.54);
@@ -295,7 +316,7 @@ const View=(()=>{
       const a=i*Math.PI+spin*2.9,r=radius*(1.02-.42*charge+.5*reveal);
       for(let j=0;j<10;j++){
         c.globalAlpha=ease*(1-j/10)*.91;c.lineWidth=n*(.008-j*.0007);
-        c.strokeStyle=changed?'#ffe89a':'#a2fbff';c.beginPath();
+        c.strokeStyle=reveal>.35?'#ffe89a':'#a2fbff';c.beginPath();
         c.arc(cx,cy,r,a-.205*(j+1),a-.205*j);c.stroke()
       }
       c.globalAlpha=ease;
@@ -308,26 +329,23 @@ const View=(()=>{
     }
     c.globalAlpha=1;
     shadow(x,y+3,56+radius*.42*ease);
-    dino(x,y,factor,f.stage,t+u*Nyd.TRANSFORM,0,0,'idle',f.elite);
-    if(burst>.01){
-      c.globalAlpha=burst;glow(cx,cy,radius*1.65,'#fffde5');
-      oval(cx,cy,radius*1.02,radius*1.02,'#fffce4');
-    }
-    if(changed&&!reduced&&reveal<1){
-      c.globalAlpha=(1-reveal)*.9;
+    luminousDino(x,y,factor,l,t+u*Nyd.TRANSFORM,energy);
+    if(u>.6&&!reduced&&reveal<1){
+      c.globalAlpha=Math.sin(reveal*Math.PI)*.82;
       const r=radius*(.75+reveal*.93);
       oval(cx,cy,r,r,null,'#fffaca',n*.012*(1-reveal));
     }
-    c.globalAlpha=ease*(1-burst);c.textAlign='center';c.lineJoin='round';
+    c.globalAlpha=ease;c.textAlign='center';c.lineJoin='round';
     function title(msg,y,s,color){
       c.font=s+'px Lilita';c.lineWidth=s*.17;c.strokeStyle=ink;c.fillStyle=color;
       c.strokeText(msg,cx,y,width*.92);c.fillText(msg,cx,y,width*.92)
     }
     const above=cy-radius*1.27,below=cy+radius*1.39;
-    const heading=changed?'LIVELLO '+(l+1):gate?'SCENARIO '+(f.stage+1)+' COMPLETATO':'EVOLUZIONE';
+    const heading=gate?'SCENARIO '+f.stage+' COMPLETATO':'EVOLUZIONE';
     title(heading,above,n*(height>width*1.35?.084:.07)*(1+bounce),gold);
-    title(changed?f.trait:'Livello '+(l+1)+'  ›  '+(l+2),below,n*.059,white);
-    if(changed)title(gate?f.place:Nyd.power(l),below+n*.063,n*.039,'#a5f8ff');
+    c.globalAlpha=ease*smooth((u-.64)/.08);
+    title('LV '+(f.level+1)+' · '+f.trait,below,n*.055,white);
+    title(gate?f.place:Nyd.power(f.level),below+n*.063,n*.039,'#a5f8ff');
     c.restore()
   }
   function playScene(game,mode,t,death,dt,pos){
