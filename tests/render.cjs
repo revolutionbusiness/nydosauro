@@ -4,34 +4,16 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {createCanvas,Path2D,loadImage,GlobalFonts}=require('@napi-rs/canvas');
+const {createCanvas,Path2D,GlobalFonts}=require('@napi-rs/canvas');
 const Nyd=require('../core.js');
-GlobalFonts.registerFromPath('assets/LilitaOne.ttf','Lilita');
+GlobalFonts.registerFromPath('assets/Jersey10.woff2','Jersey');
 
 async function setup(w,h,dpr=1){
-  const images={};
-  for(const f of Nyd.islands){
-    const url='assets/'+f.bg+'.webp';
-    images[url]=await loadImage(url);
-  }
   const world=createCanvas(1,1);
   world.clientWidth=w;world.clientHeight=h;
   const document={getElementById:()=>world,createElement:()=>createCanvas(1,1)};
-  class Image{
-    constructor(){
-      const img=createCanvas(1,1);
-      Object.defineProperty(img,'src',{set(key){
-        const src=images[key];
-        img.width=img.naturalWidth=src.width;
-        img.height=img.naturalHeight=src.height;
-        img.getContext('2d').drawImage(src,0,0);
-        img.complete=true;
-      }});
-      return img
-    }
-  }
-  const context=vm.createContext({Nyd,document,Image,window:{devicePixelRatio:dpr},Path2D,matchMedia:()=>({matches:false})});
-  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','render.js']){
+  const context=vm.createContext({Nyd,document,window:{devicePixelRatio:dpr},Path2D,matchMedia:()=>({matches:false})});
+  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','pixels.js','landscape.js','render.js']){
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file})
   }
   const view=vm.runInContext('View',context);
@@ -52,7 +34,7 @@ async function setup(w,h,dpr=1){
     for(let i=0;i<a.length;i++)if(a[i]!==b[i])count++;
     return count
   }
-  return {game,save,view,world,leftovers}
+  return {game,save,view,world,leftovers,...vm.runInContext('({Landscape,Pixels})',context)}
 }
 
 test('ogni fotogramma sostituisce completamente quello precedente in tutti i 20 scenari',async()=>{
@@ -89,4 +71,69 @@ test('ogni fotogramma sostituisce completamente quello precedente in tutti i 20 
   game.morph=0;view.effect('end',game);
   check('impatto','hit');
   assert.equal(differences.length,0,differences.join(', '))
+});
+
+test('20 scenari visibili, distinti e in movimento senza Image o rete',async()=>{
+  for(const [w,h] of [[360,800],[844,390],[1365,768]]){
+    const {world,Landscape}=await setup(w,h);
+    const ctx=world.getContext('2d'),pictures=new Set();
+    const base=Math.floor(h*(w<=h?.69:.727));
+    function paint(f,distance){
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle='#ff00ff';ctx.fillRect(0,0,w,h);
+      const scale=Math.min(h/650,w/686);
+      ctx.scale(scale,scale);
+      Landscape.sky(ctx,f.stage,w/scale,base/scale,distance,0);
+      const data=ctx.getImageData(0,0,w,base-3).data;
+      let visible=0,hash=1;
+      for(let j=0;j<data.length;j+=4){
+        const r=data[j],g=data[j+1],b=data[j+2];
+        if(Math.max(r,g,b)-Math.min(r,g,b)>13)assert.fail('Colore fuori scala nello scenario '+f.stage);
+        if(r<214)visible++;
+        hash=(Math.imul(hash,31)+r)|0;
+      }
+      assert.ok(visible>w*base*.018,f.place+' sfondo assente');
+      return hash
+    }
+    for(const f of Nyd.islands){
+      const a=paint(f,0);
+      pictures.add(a);
+      assert.notEqual(a,paint(f,900),f.place)
+    }
+    assert.equal(pictures.size,20);
+  }
+});
+
+test('40 forme e 100 ostacoli restano visibili e in scala di grigi',async()=>{
+  const {Pixels}=await setup(360,780);
+  const c=createCanvas(384,304).getContext('2d');
+  function silhouette(name){
+    const rgba=c.getImageData(0,0,384,304).data;
+    let count=0,hash=1;
+    for(let i=0;i<rgba.length;i+=4){
+      if(!rgba[i+3])continue;
+      count++;
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+      if(Math.max(r,g,b)-Math.min(r,g,b)>6)assert.fail(name+' fuori palette');
+      hash=(Math.imul(hash,31)+i+r)|0
+    }
+    assert.ok(count>260,name+' non visibile');
+    return hash
+  }
+  const shapes=new Set();
+  for(const f of Nyd.forms){
+    Pixels.portrait(c,384,304,f.level);
+    shapes.add(silhouette(f.trait))
+  }
+  assert.equal(shapes.size,40);
+  let count=0;
+  for(const f of Nyd.islands){
+    for(const type of f.dangers){
+      c.clearRect(0,0,384,304);
+      Pixels.enemy(c,{type,variant:0},192,165,1,.48,460,f,380);
+      silhouette(type);
+      count++
+    }
+  }
+  assert.equal(count,100)
 });

@@ -18,7 +18,7 @@ La prima collisione conclude la partita. La corsa successiva ricomincia dal prim
 
 ## Pericoli
 
-Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce rosse segnalano il pericolo in arrivo. Guarda il movimento dell’ostacolo per decidere quando saltare. Dopo la trasformazione gli eventi diventano più frequenti.
+Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce scure segnalano il pericolo in arrivo. Guarda il movimento dell’ostacolo per decidere quando saltare. Dopo la trasformazione gli eventi diventano più frequenti.
 
 <details>
 <summary>Scopri i 20 eventi</summary>
@@ -48,12 +48,18 @@ Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce ro
 
 </details>
 
+## Grafica
+
+I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che scorrono a velocità diverse. La stessa grafica è disponibile aprendo il gioco direttamente dal PC, senza connessione. Il fondale usa grigi tenui, mentre il dinosauro e gli ostacoli risaltano in grafite.
+
+[Guarda le 40 forme nei loro scenari](evoluzioni.jpg) · [Guarda i 100 ostacoli](ostacoli.jpg)
+
 ## Esecuzione locale
 
 Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali. I video sono anteprime separate e non vengono scaricati durante il gioco.
 
-Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. Il test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti.
+Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti.
 
 ## Crediti
 
-Personaggio e ostacoli disegnati con Canvas 2D. Paesaggi originali realizzati con ImageGen. Musica strumentale originale realizzata con Sound. Carattere [Lilita One](assets/OFL.txt) di Juan Montoreano, distribuito con SIL Open Font License 1.1.
+Personaggio, ostacoli e scenari in pixel art realizzati con Canvas 2D. Musica strumentale originale realizzata con Sound. Carattere [Jersey 10](assets/Jersey-OFL.txt) del progetto Soft Type, distribuito con SIL Open Font License 1.1.

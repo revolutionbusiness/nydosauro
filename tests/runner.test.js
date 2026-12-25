@@ -1,7 +1,6 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const {Runner,profile,forms,islands,velocity,sizes,height,JUMP,DURATION,MIDPOINT,TRANSFORM,pose}=require('../core');
 const tick=1/120;
 function seed(s){
@@ -13,8 +12,6 @@ test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
   assert.equal(new Set(forms.map(f=>f.trait)).size,40);
   assert.equal(new Set(islands.map(f=>f.bg)).size,20);
   islands.forEach((f,i)=>{
-    const data=fs.readFileSync('assets/'+f.bg+'.webp');
-    assert.equal(data.toString('ascii',8,12),'WEBP');
     for(let k=0;k<2;k++){
       const n=i*2+k;
       assert.equal(forms[n].stage,i);

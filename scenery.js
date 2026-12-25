@@ -1,6 +1,6 @@
-/* Obstacles and foreground artwork. */
+/* Vector sources for the obstacle sprites. */
 const WorldArt=(()=>{
-  const {set,gradient,p,line,oval,at,shine,glow,shadow,ink,white,gold}=Art;
+  const {gradient,p,line,oval,at,shine,glow,shadow,ink,white,gold}=Art;
   const tau=Math.PI*2;
   const pathLeaf='M0 0Q-25 -18 -19 -45L-7 -40 -18 -51Q-12 -74 0 -86Q21 -60 22 -41L10 -29 22 -34Q25 -17 0 0Z';
   function leaf(x,y,scale,rot,color='#19bc66',dark='#077575',detail=false){
@@ -9,40 +9,6 @@ const WorldArt=(()=>{
       p('M0 0Q20 -17 21 -31L9 -28 21 -42Q18 -62 0 -83Q-6 -40 0 0',dark);
       if(detail)line('M0 0Q-8 -34 0 -76','#caff7d80',2.4);
     })
-  }
-  function bush(x,y,s,angle=0,detail=false){
-    at(x,y,s,angle,()=>{
-      for(let j=0;j<7;j++){
-        const colors=j%3===0?['#10b68a','#077277']:j%3===1?['#80df39','#22a854']:['#31c55a','#008972'];
-        leaf(0,0,.62+(j*13%9)*.055,-1.34+.44*j,...colors,detail)
-      }
-    });
-  }
-  function flower(x,y,s,col='#ff4168'){
-    at(x,y,s,.17,()=>{
-      for(let j=0;j<5;j++)at(0,0,1,j*tau/5,()=>{
-        p('M0 1C-11 -7 -12 -18 0 -19C13 -20 11 -7 0 1Z',col,'#9b264d',1.4);
-        line('M-6 -13Q-5 -16 -2 -16','#ffcbab',2);
-        p('M0 0L-3 -10 3 -8Z','#c92858')
-      });
-      oval(0,0,6,6,gold,'#a54721',1.5);oval(-1,-2,3,2,'#fff592');
-    })
-  }
-  function corner(x,y,s,t,side){
-    at(x,y,side*s,.025*Math.sin(t*1.6)*side,()=>{
-      line('M6 -16Q112 12 171 10Q258 6 214 55Q189 85 213 96Q228 102 232 89Q235 80 226 80','#176955',6);
-      line('M8 -2Q162 -17 134 85Q111 153 89 167','#074954',7);
-      for(let j=0;j<6;j++){
-        const k=j*.4;
-        leaf(130-43*k*k/4,66+47*k,.34-j*.017,2.3+j%2*1.25,'#25bd67','#096a59');
-      }
-      for(let j=0;j<9;j++){
-        const a=j/8;
-        leaf(18+137*a,-19,1.08+Math.sin(j*12)*.39,3.54-1.63*a,j%2?'#0c8b65':'#039d6d','#03536a',true);
-      }
-      for(let j=0;j<6;j++)leaf(-10,-5,2.55-j*.23,1.47+j*.33,j%2?'#22b851':'#0b9161',j%2?'#058353':'#035863',true);
-      flower(84,36,1.35);flower(54,58,.69,'#ffb536');
-    },s)
   }
   function plant(t){
     const sway=Math.sin(t*3);
@@ -266,66 +232,5 @@ const WorldArt=(()=>{
       else localHazard(ob.type,t,f,dx);
     },s*(ob.sy||1))
   }
-  // A tile painted once per biome keeps hundreds of little leaves off the hot path.
-  function terrain(f,s=1.5){
-    const tile=document.createElement('canvas'),w=960,h=410;
-    tile.width=Math.ceil(w*s);tile.height=Math.ceil(h*s);
-    const c=tile.getContext('2d');c.scale(tile.width/w,tile.height/h);set(c);
-    let seed=127+f.stage*191;
-    function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-    c.fillStyle=gradient(0,250,'#633745','#30283f','#10233f');c.fillRect(0,22,w,h);
-    for(let row=0; row<6; row++)for(let j=-1;j<12;j++){
-      const x=j*80+row%2*40,y=row*68+12;
-      at(x,y,1,0,()=>{
-        p('M2 12L17 2 64 1 77 10 80 46 63 65 21 68 3 48Z',
-          ['#aa5747','#7f4647','#864944','#734049','#8e4a4b'][Math.floor(rand()*5)]);
-        p('M2 12L17 2 64 1 77 10 59 14 25 10 9 21 3 48Z','#ffc07e50');
-        p('M3 48L19 36 28 54 61 48 77 10 80 46 63 65 21 68Z','#381d3655');
-        if(rand()<.6)line('M47 64L43 46 58 27 46 32','#53243f66',3);
-        oval(18,19,6,3,'#ffd39256');
-      })
-    }
-    c.fillStyle=gradient(42,280,'#09263515','#17243cc9','#09243e');c.fillRect(0,42,w,h);
-    c.fillStyle='#153e40';c.fillRect(0,21,w,27);
-    for(let j=0;j<24;j++){
-      const x=j*40;
-      at(x,38,.96,0,()=>{
-        p('M-3 -7L43 -5 43 12 33 9Q22 38 14 15Q4 19 -3 8Z','#085445');
-        p('M-3 -7L43 -7 43 6 33 4Q22 26 14 9Q4 16 -3 5Z',f.grass);
-      },rand()*.83+.71);
-    }
-    for(let j=0;j<60;j++){
-      const x=j*16;
-      oval(x,38,10+rand()*9,5+rand()*9,'#07694c65');
-    }
-    c.fillStyle=gradient(18,43,'#fff78b',f.grass,f.grass,'#14694a75');
-    c.fillRect(0,18,w,24);
-    for(let j=0;j<160;j++){
-      const x=j*6;
-      at(x,24,rand()*.52+.32,0,()=>p('M-10 2L-15 -11 0 -7 8 -19 11 0',f.grass));
-      oval(x+rand()*5,27+rand()*8,rand()*8,1.3,rand()>.5?'#fff5b565':'#17564770');
-      if(j%7===1)oval(x,20,rand()*11,2,'#ffffb1');
-    }
-    for(let j=0;j<5;j++){
-      const x=55+j*193;
-      const len=2+Math.floor(rand()*6);
-      for(let k=0;k<len;k++)at(x+Math.sin(k*2)*4,47+k*12,.29,Math.PI+(k%2?-.72:.72),()=>{
-        p('M0 4Q-43 -26 0 -62Q40 -26 0 4','#118353','#07394a',4);
-        p('M0 1L0 -58Q34 -32 0 1','#035753');
-      })
-    }
-    return tile;
-  }
-  function palm(x,y,s,dir,t){
-    at(x,y,s*dir,.02*Math.sin(t*2),()=>{
-      p('M-12 0Q20 -109 -29 -161L-17 -164Q31 -115 15 0Z','#774b3d','#294548',3.5);
-      line('M-4 -1Q20 -84 -17 -149','#cb8651',6);
-      for(let i=0;i<6;i++)at(-21,-157,1,i*.89+.35,()=>{
-        p('M0 0Q57 -68 111 -4L78 -13 86 -4 58 -12 54 -4Q34 -11 0 0Z',i%2?'#168761':'#358947','#0f664f',2);
-        p('M0 0Q51 -68 111 -4Q73 -36 0 0',i%2?'#91d641':'#71ce38')
-      });
-      oval(-23,-150,8,7,'#83463b');oval(-12,-150,7,9,'#9e5632');
-    },s)
-  }
-  return {obstacle,terrain,leaf,bush,flower,corner,palm,plant};
+  return {obstacle};
 })();

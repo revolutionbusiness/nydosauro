@@ -234,7 +234,6 @@
     if(mode==='pause')View.draw(game,save,mode,t,death,0)
   }
   window.addEventListener('resize',resize);
-  document.fonts.load('96px Lilita').then(View.wordmark).catch(View.wordmark);
   $('hint').querySelector('span').textContent=matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare';
   soundUI();record();View.wordmark();requestAnimationFrame(frame);
 })();

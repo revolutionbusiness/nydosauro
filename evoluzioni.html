@@ -3,40 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#092541">
+<meta name="theme-color" content="#f8f9f7">
 <title>Le 40 evoluzioni · Nydosauro</title>
-<link rel="icon" type="image/png" href="assets/icona.png">
+<link rel="icon" type="image/png" href="assets/icona.png?v=11">
 <style>
-@font-face{font-family:Lilita;src:url('assets/LilitaOne.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Jersey;src:url('assets/Jersey10.woff2') format('woff2');font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overscroll-behavior:none}
-body{font:400 18px/1 Lilita,system-ui,sans-serif;background:#092541;color:white}
+body{font:400 18px/1 Jersey,monospace;background:#f8f9f7;color:#373b3d}
 main{width:100%;height:100%;min-height:475px;display:grid;grid-template-rows:auto auto 1fr auto;position:relative;overflow:hidden;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center;isolation:isolate;user-select:none;gap:12px}
-#scene,main:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-main:before{content:'';background:linear-gradient(#03233ccf,#08253f44 50%,#05223ff5 93%);z-index:-1}
+#scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1024px);margin:auto}
 header{height:46px}
-header span,h1{color:#ffe363;letter-spacing:.015em;text-shadow:0 3px 0 #04213d,0 6px 12px #061b38ba;paint-order:stroke fill;-webkit-text-stroke:.13em #04213d}
-header span{font-size:clamp(23px,6.6vw,36px);transform:rotate(-3deg)}
-button,a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:white;font:inherit;background:#0a3554e6;padding:10px 20px;min-height:46px;min-width:46px;border:2px solid #cfeefa9e;box-shadow:0 3px 0 #041b30;border-radius:26px;cursor:pointer;touch-action:manipulation;white-space:nowrap;gap:6px}
+header span,h1{font-weight:400;letter-spacing:.015em;text-shadow:0 .06em #c6cbcb}
+header span{font-size:clamp(28px,6.6vw,42px)}
+button,a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#373b3d;font:inherit;background:#f8f9f7;padding:8px 18px;min-height:46px;min-width:46px;border:2px solid #373b3d;box-shadow:0 3px 0 #c6cbcb;cursor:pointer;touch-action:manipulation;white-space:nowrap;gap:6px}
 button:active,a:active{transform:translateY(2px)}
 button:disabled{opacity:.42;cursor:default}
-a{background:linear-gradient(#ffe964,#ffbe13);color:#082642;border:3px solid #0b2840}
-h1{font-size:clamp(32px,6.4vmin,68px);margin:7px 0 0}
-#stage,#xp{font-size:clamp(16px,2.7vmin,25px);text-shadow:0 2px 3px #042541}
+a{background:#373b3d;color:white;font-size:1.28em}
+h1{font-size:clamp(39px,7vmin,80px);margin:7px 0 0}
+#stage,#xp{font-size:clamp(19px,3vmin,30px);color:#545e61}
 #stage{letter-spacing:.06em;text-transform:uppercase;margin-top:1.6vh}
 #figure{position:relative;margin:0 auto;width:min(100%,1000px);min-height:100px;touch-action:pan-y}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 footer{width:min(97%,680px);flex-direction:column;gap:clamp(10px,2.4vh,24px)}
 .row{gap:14px}
 #bar{flex:1;min-width:0}
-#level{display:block;font-size:clamp(21px,4vmin,36px);color:#ffde51;margin-bottom:4px;text-shadow:0 2px 2px #042541}
-input{display:block;width:100%;margin:0;accent-color:#ffca1c;height:30px;cursor:grab;touch-action:none}
-.arrow{width:clamp(47px,9vmin,70px);height:clamp(47px,9vmin,70px);font-size:38px;line-height:1;padding:0 0 6px;border-radius:50%}
-.tools{display:flex;gap:10px;font-size:clamp(15px,3vmin,20px)}
+#level{display:block;font-size:clamp(25px,4.2vmin,40px);margin-bottom:4px}
+input{display:block;width:100%;margin:0;accent-color:#373b3d;height:30px;cursor:grab;touch-action:none}
+.arrow{width:clamp(47px,9vmin,70px);height:clamp(47px,9vmin,70px);font-size:38px;line-height:1;padding:0 0 6px;border-radius:0}
+.tools{display:flex;gap:10px;font-size:clamp(18px,3vmin,24px)}
 .tools button{padding:9px 16px}
 #auto{min-width:126px}
-#xp{color:#fffcde}
+canvas{image-rendering:pixelated}
+@media(max-height:520px){footer,#name{background:#f8f9f7e8}}
 @media(min-aspect-ratio:3/2) and (max-height:520px){
 main{min-height:280px;padding:8px 20px;gap:6px;grid-template-rows:auto 1fr auto;grid-template-columns:52% 48%}
 header{grid-column:1/3;height:39px}
@@ -48,13 +48,15 @@ h1{font-size:29px}#stage{margin-top:5px;font-size:14px}
 .tools button{min-height:36px;font-size:14px;padding:6px 10px}
 }
 </style>
-<script src="core.js?v=10"></script>
-<script src="dino.js?v=10"></script>
+<script src="core.js?v=11"></script>
+<script src="dino.js?v=11"></script>
+<script src="pixels.js?v=11"></script>
+<script src="landscape.js?v=11"></script>
 </head>
 <body>
 <main>
-<img id="scene" alt="" src="assets/lagoon.webp">
-<header><span>NYDOSAURO</span><a href="./index.html">▶ GIOCA</a></header>
+<canvas id="scene" aria-hidden="true"></canvas>
+<header><span>NYDOSAURO</span><a href="./index.html?v=11">▶ GIOCA</a></header>
 <div id="name" aria-live="polite"><div id="stage"></div><h1></h1></div>
 <div id="figure"><canvas id="preview" aria-label="Anteprima animata del dinosauro"></canvas></div>
 <footer>
@@ -72,17 +74,25 @@ const $=id=>document.getElementById(id);
 const canvas=$('preview'),c=canvas.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let level=0,duo=false,auto=0,swipe=0,lastPaint=-100;
+function landscape(){
+  const b=$('scene'),ctx=b.getContext('2d'),rect=$('figure').getBoundingClientRect();
+  b.width=b.clientWidth;b.height=b.clientHeight;
+  const scale=Math.min(b.width/686,b.height/650);
+  ctx.scale(scale,scale);
+  const base=(rect.bottom-rect.height*.08-document.querySelector('main').getBoundingClientRect().top)/scale;
+  Landscape.sky(ctx,Nyd.forms[level].stage,b.width/scale,base,0,.4)
+}
 function resize(){
   const ratio=Math.min(2,window.devicePixelRatio||1);
   canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio));
   canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio));
-  Art.set(c)
+  landscape();Art.set(c)
 }
 function select(n){
   const before=level;
   level=Math.min(39,Math.max(0,n));
   const f=Nyd.forms[level];
-  if(f.stage!==Nyd.forms[before].stage)$('scene').src='assets/'+f.bg+'.webp';
+  if(f.stage!==Nyd.forms[before].stage)landscape();
   document.querySelector('h1').textContent=f.trait;
   $('stage').textContent=(f.stage+1)+' / 20 · '+f.place;
   $('level').textContent='LIVELLO '+(level+1)+' / 40';
@@ -123,12 +133,10 @@ function draw(ms){
     const f=Nyd.forms[maxLevel-total+1+i];
     const x=(i+.5)*cell,y=h*.5+(duo?101:120)*s;
     const dx=x+(7+maxLevel*.68)*s;
-    Art.glow(x,y-80*s,Math.min(113*s,cell*.49),'#fff6dba1');
-    Art.oval(x,y,cell*.4>115*s?115*s:cell*.4,10*s,'#11233899');
-    Art.shadow(x,y,70*s);
-    Art.dino(dx,y,s,f.stage,t,0,0,'idle',f.elite);
+    Art.oval(x,y,Math.min(cell*.4,83*s+f.level*.9*s),5*s,'#bbc1c2');
+    Pixels.dragon(c,dx,y,s,f.level,t);
     if(duo){
-      c.font=20*s+'px Lilita';c.textAlign='center';c.lineWidth=5*s;c.strokeStyle='#082841';c.fillStyle= i===0?'white':'#ffdf45';
+      c.font=25*s+'px Jersey';c.textAlign='center';c.lineWidth=4*s;c.strokeStyle=Pixels.paper;c.fillStyle=Pixels.ink;
       const text='LV '+(f.level+1);
       c.strokeText(text,x,y+34*s);c.fillText(text,x,y+34*s)
     }
@@ -138,6 +146,7 @@ function frame(ms){
   if(ms-lastPaint>33){draw(ms);lastPaint=ms}
   requestAnimationFrame(frame)
 }
+window.addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('figure'));
 resize();select(0);requestAnimationFrame(frame);
 </script>
