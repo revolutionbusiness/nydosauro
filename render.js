@@ -3,10 +3,11 @@ const View=(()=>{
   const {set,gradient,p,line,oval,at,shine,glow,shadow,gem,fruit,egg,dino,ink,gold,white}=Art;
   const {terrain,obstacle,bush,flower,corner,palm,leaf,plant}=WorldArt;
   const canvas=document.getElementById('world');
-  const c=canvas.getContext('2d',{alpha:false});
+  const c=canvas.getContext('2d',{alpha:false,desynchronized:true});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const scenes=new Map();
-  let width,height,floor,px,scale,dpr,portrait=false;
+  const scenes=new Map(),panoramas=new Map();
+  let width,height,floor,px,scale,dpr,portrait=false,quality=1;
+  let earth,landSeed=0;
   let previous=0,current=0,fade=1,ground=null,groundStage=-1,stageStart=0,previousStart=0;
   let particles=[],popups=[],shake=0;
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -16,15 +17,22 @@ const View=(()=>{
       const img=new Image();
       img.decoding='async';
       img.src='assets/'+Nyd.islands[i].bg+'.webp';
+      img.decode?.().catch(()=>{});
       scenes.set(i,img)
     }
     return scenes.get(i)
   }
   backdrop(0);
+  function reduceCost(){
+    if(quality<=.69)return;
+    quality=Math.max(.68,quality*.83);
+    resize()
+  }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    dpr=Math.min(window.devicePixelRatio||1,1.65,Math.sqrt(1750000/(w*h)));
+    dpr=quality*Math.min(window.devicePixelRatio||1,1.55,Math.sqrt(1470000/(w*h)));
+    if(canvas.width===Math.round(w*dpr)&&canvas.height===Math.round(h*dpr)&&width)return;
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     portrait=w<=h;
     scale=Math.min(h/650,w/686);
@@ -32,6 +40,8 @@ const View=(()=>{
     floor=height*(portrait?.69:.727);
     px=Math.min(width*.225,315);
     set(c);
+    panoramas.clear();groundStage=-1;
+    earth=gradient(floor,height,'#19699a','#11284e','#0b162a')
   }
   function wordmark(){
     const box=document.getElementById('logo');
@@ -75,6 +85,8 @@ const View=(()=>{
     set(c);
   }
   function reset(){
+    landSeed=Math.random()*500;
+    for(const key of panoramas.keys())if(key!==0)panoramas.delete(key);
     particles=[];popups=[];shake=0;
     previous=0;current=0;stageStart=0;fade=1;
     backdrop(0);backdrop(1);
@@ -106,25 +118,52 @@ const View=(()=>{
     }
     if(type==='land'||type==='jump')spawn('dust',px-10,y-2,7,'#ffecbe');
   }
-  function skyImage(i,pos,alpha){
+  // Size the landscape once. Blend the far edges into one continuous panorama
+  // so there is no reflected copy of a waterfall or a mountain at the join.
+  function prepareSky(i){
     const img=backdrop(i);
     if(!img?.naturalWidth)return;
-    const dh=floor/.88, dw=Math.max(width,dh*1.93);
-    let shift=portrait?dw*(i===0?.675:.29):Math.max(0,(dw-width)*.48);
-    shift+=pos*(portrait?.114:.073);
-    const start=Math.floor(shift/dw);
+    const ratio=scale*dpr;
+    const h=Math.ceil(floor*ratio),w=Math.ceil(Math.max(canvas.width,h*1.93/.88));
+    const seam=Math.round(w*.095);
+    const tile=document.createElement('canvas'),end=document.createElement('canvas');
+    tile.width=w;tile.height=h;end.width=seam;end.height=h;
+    const g=tile.getContext('2d',{alpha:false}),e=end.getContext('2d');
+    g.drawImage(img,0,0,w,h/.88);
+    e.drawImage(tile,w-seam,0,seam,h,0,0,seam,h);
+    e.globalCompositeOperation='destination-in';
+    const fadeEdge=e.createLinearGradient(0,0,seam,0);
+    fadeEdge.addColorStop(0,'#fff');fadeEdge.addColorStop(1,'#fff0');
+    e.fillStyle=fadeEdge;e.fillRect(0,0,seam,h);
+    g.drawImage(end,0,0);
+    if(portrait){
+      const mist=g.createLinearGradient(0,h*.6,0,h);
+      mist.addColorStop(0,'#fff0');mist.addColorStop(1,'#ecffff39');
+      g.fillStyle=mist;g.fillRect(0,h*.6,w,h*.4)
+    }
+    const sky={tile,span:w-seam};
+    panoramas.set(i,sky);return sky
+  }
+  function skyImage(i,pos,alpha){
+    const sky=panoramas.get(i)||prepareSky(i);
+    if(!sky)return;
+    const {tile,span}=sky,ratio=scale*dpr;
+    let shift=portrait?tile.width*(i===0?.675:.29):Math.max(0,(tile.width-canvas.width)*.48);
+    // The distant layer drifts at a different rate as each part of the course opens up.
+    shift+=(pos+156*Math.sin(pos/1760)+374*Math.sin(pos/3920))*ratio*(portrait?.114:.073);
     c.save();c.globalAlpha=alpha;
-    for(let j=start;j<start+2;j++){
-      const x=j*dw-shift;
-      if(x>=width)break;
-      c.save();c.translate(x+(j%2?dw:0),0);c.scale(j%2?-1:1,1);
-      c.drawImage(img,-1,0,dw+2,dh);
-      c.restore()
+    c.scale(1/ratio,1/ratio);
+    for(let x=-(shift%span);x<canvas.width;x+=span){
+      const start=Math.max(0,Math.floor(-x));
+      const w=Math.min(span+1,Math.ceil(canvas.width-x))-start;
+      c.drawImage(tile,start,0,w,tile.height,x+start,0,w,tile.height)
     }
     c.restore()
   }
   function background(stage,pos,t,dt,home){
-    c.fillStyle='#82d5f7';c.fillRect(0,0,width,height);
+    if(!backdrop(current)?.naturalWidth||shake>0){
+      c.fillStyle='#82d5f7';c.fillRect(0,0,width,height)
+    }
     if(stage!==current && backdrop(stage).naturalWidth){
       previous=current;current=stage;fade=0;previousStart=stageStart;stageStart=pos;
       for(const key of scenes.keys())if(key!==0&&key!==previous&&Math.abs(key-current)>1)scenes.delete(key)
@@ -132,13 +171,10 @@ const View=(()=>{
     fade=clamp(fade+dt*1.25,0,1);
     if(fade<1)skyImage(previous,pos-previousStart,1);
     skyImage(current,pos-stageStart,fade);
-    if(portrait){
-      c.fillStyle=gradient(floor*.6,floor,'#fff0','#ecffff39');c.fillRect(0,floor*.6,width,floor*.4)
-    }
     const f=Nyd.islands[stage];
     // Motes move faster than the horizon but slower than the ground.
     const stars=stage>=14||[2,5,7,10].includes(stage);
-    for(let j=1;j<=32;j++){
+    for(let j=1;j<=(portrait?18:26);j++){
       const u=(j*337-pos*(.18+(j%5)*.045)-t*(4+j%3))%(width+22);
       const x=(u<0?u+width+22:u)-11;
       const y=floor*(.085+.86*((j*753%113)/113))+Math.sin(t*1.6+j)*13;
@@ -153,56 +189,72 @@ const View=(()=>{
         palm(6,floor,portrait?.69:.91,-1,t);
         palm(width-4,floor,portrait?.65:.83,1,t+.6);
       }else{
-        const repeat=1240;
-        for(let x=-(pos*.31)%repeat;x<width+180;x+=repeat){
-          if(x<px+130&&x>px-110)c.globalAlpha=.48;
-          palm(x,floor,.6,1,t);c.globalAlpha=1
+        const scroll=pos*.31;
+        for(let slot=Math.floor((scroll-160)/1050);slot*1050<scroll+width+160;slot++){
+          const r=noise(slot+landSeed);
+          const x=(slot+.08+r*.78)*1050-scroll;
+          if(x< -140||x>width+140)continue;
+          c.globalAlpha=.12+.8*clamp((Math.abs(x-px)-75)/170,0,1);
+          palm(x,floor,.45+r*.29,r>.5?1:-1,t+r);c.globalAlpha=1
         }
       }
     }
-    if(fade===1&&previous!==current)previous=current;
-    c.fillStyle=gradient(floor,height,'#19699a','#11284e','#0b162a');c.fillRect(0,floor,width,height-floor)
+    if(fade===1&&previous!==current){panoramas.delete(previous);previous=current}
+  }
+  function noise(x){
+    const u=Math.sin(x*97.471+13.81)*17373.152;
+    return u-Math.floor(u)
   }
   // Rasterize repeated scenery once so scrolling only needs image blits.
   const tiles=new Map();
-  function sprite(id,x,y,w,h,paint){
+  function sprite(id,x,y,w,h,paint,originalW=w,originalH=h){
     let img=tiles.get(id);
     if(!img){
       img=document.createElement('canvas');
-      img.width=w*1.5;img.height=h*1.5;
+      img.width=originalW*1.5;img.height=originalH*1.5;
       const g=img.getContext('2d');g.scale(1.5,1.5);set(g);
       paint();set(c);tiles.set(id,img)
     }
     c.drawImage(img,x,y,w,h)
   }
   function groundPaint(f,pos,holes,home,t){
-    if(!ground||groundStage!==f.stage){ground=terrain(f);groundStage=f.stage;set(c)}
-    c.save();c.beginPath();
-    let left=0;
-    for(const h of holes){
-      c.rect(left,0,h.x-h.w-left,height);
-      left=h.x+h.w;
+    if(!ground||groundStage!==f.stage){
+      ground=terrain(f,Math.min(1.7,scale*dpr));
+      groundStage=f.stage;set(c)
     }
-    c.rect(left,0,width-left,height);c.clip();
-    c.fillStyle='#0a223e';c.fillRect(0,floor+31,width,height);
+    c.fillStyle=earth;
+    c.fillRect(0,floor,width,holes.length?height-floor:26);
+    if(holes.length){
+      c.save();c.beginPath();
+      let left=0;
+      for(const h of holes){
+        c.rect(left,0,h.x-h.w-left,height);
+        left=h.x+h.w;
+      }
+      c.rect(left,0,width-left,height);c.clip();
+    }
+    if(height-floor>390){c.fillStyle='#0a223e';c.fillRect(0,floor+390,width,height)}
     const lush=[0,1,3,5,6,9,10,12,13,19].includes(f.stage);
     for(let j=0;j<2;j++){
       const period=j?520:385;
-      const start=-((pos*(j?.76:.53)+j*180)%period);
-      for(let x=start;x<width+120;x+=period){
-        if(x< -124)continue;
-        sprite('green'+f.stage+'-'+j,x-80,floor-90,208,120,()=>{
+      const scroll=pos*(j?.76:.53)+j*180;
+      for(let slot=Math.floor((scroll-155)/period);slot*period<width+scroll+110;slot++){
+        const r=noise(slot+f.stage*67+landSeed+j*17);
+        const x=(slot+r*.76)*period-scroll;
+        if(x< -150||x>width+110)continue;
+        const k=.74+.49*noise(slot+j*13+landSeed);
+        sprite('green'+f.stage+'-'+j,x-80*k,floor-90*k,208*k,120*k,()=>{
           if(!lush){
             for(let q=0;q<5;q++)leaf(80+12*q,106,.24+.35*(q%3),-.8+q*.5,f.grass,f.shade)
           }else{
             bush(80,104,j?.38:.63,j?.1:-.2);
             if(f.stage===3||j)flower(91,78,.52,j?'#ff536b':'#ffc53f');
           }
-        });
+        },208,120);
       }
     }
-    for(let x=-(pos%960);x<width;x+=960)c.drawImage(ground,x-.4,floor-18,960.9,410);
-    c.restore();
+    for(let x=-(pos%960);x<width;x+=960)c.drawImage(ground,x-.6,floor-18,961.2,410);
+    if(holes.length)c.restore();
     // Lush near-camera leaves frame the menu, then scroll along with the player.
     if(home){
       for(const dir of [1,-1]){
@@ -216,8 +268,12 @@ const View=(()=>{
         corner(x,0,portrait?.97:.91,t,dir);
       }
     }else if(lush){
-      for(let x=-(pos*1.24)%440;x<width+130;x+=440)
-        if(x>-115)sprite('front',x-115,height-106,230,110,()=>bush(115,120,1.08,-.42))
+      const scroll=pos*1.24;
+      for(let slot=Math.floor((scroll-135)/460);slot*460<width+scroll+135;slot++){
+        const r=noise(slot+landSeed+82);
+        const x=(slot+r*.73)*460-scroll;
+        if(x>-135&&x<width+135)sprite('front',x-115,height-106+r*44,230,110,()=>bush(115,120,1.08,-.42))
+      }
     }
   }
   function effects(dt,t){
@@ -348,7 +404,7 @@ const View=(()=>{
     title(gate?f.place:Nyd.power(f.level),below+n*.063,n*.039,'#a5f8ff');
     c.restore()
   }
-  function playScene(game,mode,t,death,dt,pos){
+  function playScene(game,mode,t,death,dt,pos,fraction){
     const visible=game.obstacles.filter(o=>o.x-pos>-px-160&&o.x-pos<width-px+180);
     groundPaint(game.form,pos,visible.filter(o=>o.type==='bridge').map(o=>({x:px+o.x-pos,w:o.w})),false,t);
     for(const ob of visible)obstacle(ob,px+ob.x-pos,floor+1,1,t+ob.seed,game.speed,game.form,ob.x-pos);
@@ -361,17 +417,19 @@ const View=(()=>{
     }
     if(game.morph){transform(game,t);return}
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge';
-    const y=floor-game.y+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
-    if(!pit)shadow(px,floor+2,(1-game.y/340)*52);
+    const air=game.air?Math.min(game.air+fraction,Nyd.JUMP):0;
+    const altitude=air?Nyd.height(air):0;
+    const y=floor-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
+    if(!pit)shadow(px,floor+2,(1-altitude/340)*52);
     if(game.guards){
       const r=73+Math.sin(5*t)*2;
-      glow(px,y-50,r*1.4,'#47ecff9c');
+      sprite('guard',px-104,y-154,208,208,()=>glow(104,104,102,'#47ecff9c'));
       oval(px,y-50,r,r,'#50eaff21','#8ffaff',3.3);
       if(game.guards>1)oval(px,y-50,r+6,r+6,null,'#fff479',2.4);
       shine(px+r*.62,y-50-r*.72,9);
     }
     const size=(portrait?.99:.86)/(1+game.level*.0043);
-    dino(px,y+2,size,game.island,t,pos*.044,game.air,hit?'hit':'run',game.form.elite);
+    dino(px,y+2,size,game.island,t,pos*.044,air,hit?'hit':'run',game.form.elite);
     effects(dt,t)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
@@ -384,8 +442,8 @@ const View=(()=>{
     if(shake>0){shake=Math.max(0,shake-dt);c.translate(Math.sin(t*94)*shake*16,Math.cos(t*115)*shake*12)}
     background(home?0:game.island,home?0:pos,t,dt,home);
     if(home){groundPaint(Nyd.islands[0],0,[],true,t);opening(save,t)}
-    else playScene(game,mode,t,death,dt,pos)
+    else playScene(game,mode,t,death,dt,pos,fraction)
   }
   resize();
-  return {draw,resize,portraitDino,wordmark,reset,effect};
+  return {draw,resize,reduceCost,portraitDino,wordmark,reset,effect};
 })();

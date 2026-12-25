@@ -27,9 +27,49 @@ test('20 panorami diversi, ciascuno con due evoluzioni successive',()=>{
   assert.equal(DURATION,120);
   assert.equal(TRANSFORM,6);
   for(let i=0;i<20;i++){
-    const start=velocity(0,i),mid=velocity(60,i),end=velocity(120,i);
-    assert.ok(mid>start*1.44);assert.ok(end-mid>mid-start)
+    const start=velocity(0,i);
+    assert.ok(velocity(30,i)>start*1.5);
+    for(let s=1;s<=120;s++)assert.ok(velocity(s,i)>velocity(s-1,i))
   }
+});
+test('il tocco anticipato negli ultimi 140 ms viene eseguito una sola volta all’atterraggio',()=>{
+  let jumps=0;
+  const g=new Runner(profile(),event=>{if(event==='jump')jumps++});
+  g.jump();
+  for(let i=0;i<85;i++)g.step(tick);
+  g.jump();g.jump();assert.equal(jumps,1);
+  for(let i=0;i<20;i++)g.step(tick);
+  assert.equal(jumps,2);assert.ok(g.y>0);assert.equal(g.queued,0)
+});
+test('cambiano la partenza, le distanze e le traiettorie, senza gemme fuori portata',()=>{
+  const opening=new Set(),styles=new Set(),counts=new Set(),gaps=[];
+  for(let seedId=1;seedId<=24;seedId++){
+    const recent=[];
+    let last=0;
+    const g=new Runner(profile(),()=>{},seed(49213*seedId));
+    opening.add(g.obstacles[0].x.toFixed(1));
+    // Sample a full course by moving the generation window forward.
+    for(let i=0;i<g.obstacles.length;i++){
+      const ob=g.obstacles[i];
+      assert.ok(!recent.includes(ob.trail));recent.push(ob.trail);
+      if(recent.length>4)recent.shift();
+      styles.add(ob.trail);
+      const speed=velocity(ob.arrival);
+      if(last)gaps.push(ob.arrival-last);
+      last=ob.arrival;
+      const trail=g.loot.filter(q=>q.type==='gem'&&Math.abs(q.x-ob.x)<.35*speed);
+      counts.add(trail.length);
+      assert.ok(trail.length>=3);
+      for(const q of trail){
+        const y=height(JUMP/2+(q.x-ob.x)/speed)+45;
+        assert.ok(Math.abs(y-q.y)<60)
+      }
+      g.pos=ob.x;g.spawn()
+    }
+  }
+  assert.equal(opening.size,24);assert.equal(styles.size,9);assert.ok(counts.size>=4);
+  assert.ok(Math.min(...gaps)>JUMP+.23);assert.ok(Math.min(...gaps)<1.17);
+  assert.ok(Math.max(...gaps)>2.7)
 });
 test('un tocco genera un salto di ampiezza costante anche se ripetuto a mezz’aria',()=>{
   const game=new Runner(profile());

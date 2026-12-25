@@ -80,10 +80,17 @@ const Nyd = (() => {
   };
   const JUMP=.84, APEX=182;
   const height = t => Math.max(0,APEX*4*t/JUMP*(1-t/JUMP));
+  // Fast initial ramp, then a sustained acceleration through the finish.
   const velocity = (seconds,stage=0) => {
-    const u=Math.min(1,seconds/DURATION);
-    return 365+stage*3+342*u+66*u*u
+    const t=Math.min(seconds,DURATION),u=t/DURATION;
+    return 375+stage*3+205*(1-Math.exp(-t/14))+120*u+106*u*u
   };
+  // Integral of velocity. Schedule the gaps in seconds, even during acceleration.
+  function distanceAt(seconds,stage){
+    const t=Math.min(seconds,DURATION),u=t/DURATION;
+    return (580+stage*3+60*u+106*u*u/3)*t+2870*Math.expm1(-t/14)
+      +Math.max(0,seconds-DURATION)*velocity(DURATION,stage)
+  }
   const reward = {gem:2,fruit:10,egg:30};
   const power = i => i===19 ? 'Puoi accumulare due scudi!' :
     i===39 ? 'Evoluzione suprema!' : i%4 ? 'Magnete più potente!' : 'Scudo ogni '+forms[i].cost+' gemme!';
@@ -107,14 +114,14 @@ const Nyd = (() => {
       Object.assign(this,{pos:0, time:0, y:0, air:0, queued:0, speed:velocity(0),
         rank:0,stageTime:0,baseXP:0,morph:0,origin:0,completed:false,
         guards:0, charge:0, gems:0, gained:0, grace:0, cleared:0, streak:0,
-        obstacles:[], loot:[], next:1040, serial:0, deck:[], recent:[], variations:{}, over:false, hit:'', newRecord:false});
-      this.spawn();
+        obstacles:[],loot:[],recent:[],variations:{},over:false,hit:'',newRecord:false});
+      this.beginCourse();
     }
     jump(){
       if(this.over||this.morph)return;
       if(this.air>0) {
         // Only a tap in the last few frames before landing can queue another take-off.
-        if(this.air>JUMP-.105) this.queued=.12;
+        if(this.air>JUMP-.145) this.queued=.16;
         return;
       }
       this.air=.00001;
@@ -123,35 +130,105 @@ const Nyd = (() => {
     item(type,x,y){
       this.loot.push({type,x,y,offset:this.random()*6.28,got:false});
     }
+    beginCourse(){
+      this.obstacles=[];this.loot=[];this.courseStart=this.pos;
+      this.nextTime=2.2+this.random()*.95;
+      this.next=this.courseStart+distanceAt(this.nextTime,this.island);
+      this.trails=[];this.lastGaps=[];this.lastBonus='';
+      this.spawn()
+    }
+    gap(at){
+      const u=Math.min(1,at/DURATION);
+      // Short bursts, single jumps and breathing room, without a fixed order.
+      // Reserve enough time for a late jump followed immediately by an early one.
+      let choice=0,best=-1;
+      for(let i=0;i<8;i++){
+        const roll=this.random();
+        const gap=roll<.18+.34*u?1.09+this.random()*.33:
+          roll<.70+.14*u?1.43+this.random()*.62:2.08+this.random()*(.92-.29*u);
+        const difference=Math.min(...this.lastGaps.map(d=>Math.abs(gap-d)));
+        if(difference>best){best=difference;choice=gap}
+        if(difference>.16)break
+      }
+      this.lastGaps=[choice,...this.lastGaps.slice(0,1)];
+      return choice
+    }
+    scatter(ob,at,gap){
+      const v=velocity(at,this.island),rand=this.random;
+      const available=['arc','climb','dive','crown','wave','split','ridge','diamond','peak']
+        .filter(name=>!this.trails.includes(name));
+      const style=available[Math.floor(rand()*available.length)];
+      this.trails=[style,...this.trails.slice(0,3)];
+      ob.trail=style;
+      // Vary the shape inside the pickup radius of a single normal jump.
+      const span=.26+rand()*.07, lift=rand()*22-11,drift=(rand()-.5)*.032;
+      const point=(dt,offset=0)=>{
+        const time=dt+drift;
+        this.item('gem',ob.x+v*time,height(JUMP/2+time)+45+lift+offset)
+      };
+      function row(a,b,count,offset){
+        for(let i=0;i<count;i++){
+          const t=i/(count-1);
+          point(a+(b-a)*t,offset?offset(t):0)
+        }
+      }
+      const extra=v>505?1:0;
+      switch(style){
+        case 'arc':row(-span,span,4+Math.floor(rand()*2)+extra);break;
+        case 'climb':row(-span,.015+rand()*.07,3+extra,t=>32*t-16);break;
+        case 'dive':row(-.015-rand()*.07,span,3+extra,t=>16-32*t);break;
+        case 'crown':row(-.18,.18,3+extra,t=>height(.42)-height(.24+.36*t)-12);break;
+        case 'wave':row(-span,span,5+extra,t=>32*Math.sin(3*Math.PI*t));break;
+        case 'split':row(-span,-.125,2);row(.125,span,2);break;
+        case 'ridge':row(-.23,.23,4+extra,t=>Math.abs(t-.5)*68-26);break;
+        case 'diamond':{
+          const radius=.13+rand()*.055;
+          point(-radius);point(0,-38);point(0,38);point(radius);break
+        }
+        case 'peak':point(-span,20);point(0,36);point(span,20);break
+      }
+      // Bonus trails on the ground fit entirely between landing and takeoff.
+      const bonus=rand();
+      const middle=at+.5*gap+(rand()-.5)*Math.max(0,gap-1.13);
+      if(gap>1.55&&bonus<.32&&this.lastBonus!=='trail'){
+        const count=2+Math.floor(rand()*3);
+        const step=Math.min(.135,(gap-1.08)/(count-1));
+        const slope=(rand()-.5)*32;
+        for(let i=0;i<count;i++){
+          const time=at+gap*.5+(i-(count-1)*.5)*step;
+          this.item('gem',this.courseStart+distanceAt(time,this.island),51+slope*(i/(count-1)-.5))
+        }
+        this.lastBonus='trail'
+      }else if(bonus>.48){
+        const kind=bonus>.82&&this.lastBonus!=='egg'?'egg':'fruit';
+        this.item(kind,this.courseStart+distanceAt(middle,this.island),43+rand()*22);
+        this.lastBonus=kind
+      }else this.lastBonus=''
+    }
     spawn(){
       while(this.next < this.pos+3200) {
         // Keep the finish clear, including the last landing before the scene change.
-        if(!this.completed && this.next-this.pos>(this.remaining-1.1)*velocity(DURATION,this.island))break;
-        const x=this.next, v=velocity(this.stageTime+(x-this.pos)/this.speed,this.island), n=this.serial++;
-        const list=this.form.dangers;
-        if(!this.deck.length)this.deck=list.slice();
-        let available=this.deck.filter(key=>!this.recent.includes(key));
-        if(!available.length)available=this.deck;
-        const type=n===0&&this.island===0?'plant':available[Math.floor(this.random()*available.length)];
-        this.deck.splice(this.deck.indexOf(type),1);
+        if(!this.completed&&this.nextTime>DURATION-1.1)break;
+        if(this.completed&&this.nextTime<DURATION+1.1){
+          this.nextTime=DURATION+1.1+this.random();
+          this.next=this.courseStart+distanceAt(this.nextTime,this.island)
+        }
+        const x=this.next;
+        const available=this.form.dangers.filter(key=>!this.recent.includes(key));
+        const type=available[Math.floor(this.random()*available.length)];
         this.recent.push(type);
-        if(this.recent.length>2)this.recent.shift();
+        if(this.recent.length>3)this.recent.shift();
         // A step coprime to 32 visits every distinct silhouette / palette once.
         const variant=this.variations[type]??Math.floor(this.random()*32);
         this.variations[type]=(variant+13)%32;
         const sx=.86+.085*(variant%4),sy=.86+.08*((variant>>2)%4);
         const [bw,bh]=sizes[type], w=bw*sx,h=bh*sy;
-        this.obstacles.push({x,type,w,h,sx,sy,variant,passed:false,broken:false,seed:this.random()*6});
-        // Trail goes through the centre of the dino on the ideal trajectory.
-        for(let i=-2;i<=2;i++){
-          const dt=i*.145;
-          this.item('gem',x+v*dt,height(JUMP/2+dt)+41);
-        }
-        const u=Math.min(1,this.stageTime/DURATION);
-        const space=n<3 ? 2.12-n*.09 : 1.81-.64*u+this.random()*(.44-.23*u);
-        this.next+=v*space;
-        if(n===0 || n%3===0 || n%5===4)
-          this.item(n%5===4?'egg':'fruit',(x+this.next)/2,47);
+        const ob={x,type,w,h,sx,sy,variant,arrival:this.nextTime,passed:false,broken:false,seed:this.random()*6};
+        this.obstacles.push(ob);
+        const gap=this.gap(this.nextTime);
+        this.scatter(ob,this.nextTime,gap);
+        this.nextTime+=gap;
+        this.next=this.courseStart+distanceAt(this.nextTime,this.island)
       }
     }
     take(item){
@@ -185,10 +262,8 @@ const Nyd = (() => {
       if(!this.form.elite){
         this.stageTime=0;this.baseXP=this.gained;
         this.speed=velocity(0,this.island);
-        this.obstacles=[];this.loot=[];this.next=this.pos+this.speed*2.6;
-        this.serial=0;this.deck=[];this.recent=[];
         this.air=this.y=this.queued=0;
-        this.spawn();
+        this.beginCourse();
       }
       this.report('evolve',this.rank);
     }
@@ -240,7 +315,9 @@ const Nyd = (() => {
         }
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
-      if(this.loot.some(it=>it.got||it.x<this.pos-170))this.loot=this.loot.filter(it=>!it.got&&it.x>=this.pos-170);
+      let keep=0;
+      for(const item of this.loot)if(!item.got&&item.x>=this.pos-170)this.loot[keep++]=item;
+      this.loot.length=keep;
       if(this.over||this.completed)return;
       const finish=this.stageTime>=DURATION-1e-8;
       if(finish&&this.island===islands.length-1){

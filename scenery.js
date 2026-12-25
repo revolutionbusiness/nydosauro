@@ -268,11 +268,11 @@ const WorldArt=(()=>{
     },s*(ob.sy||1))
   }
   // A tile painted once per biome keeps hundreds of little leaves off the hot path.
-  function terrain(f){
-    const tile=document.createElement('canvas'),s=1.5,w=960,h=410;
-    tile.width=w*s;tile.height=h*s;
-    const c=tile.getContext('2d');c.scale(s,s);set(c);
-    let seed=127;
+  function terrain(f,s=1.5){
+    const tile=document.createElement('canvas'),w=960,h=410;
+    tile.width=Math.ceil(w*s);tile.height=Math.ceil(h*s);
+    const c=tile.getContext('2d');c.scale(tile.width/w,tile.height/h);set(c);
+    let seed=127+f.stage*191;
     function rand(){seed=seed*16807%2147483647;return seed/2147483647}
     c.fillStyle=gradient(0,250,'#633745','#30283f','#10233f');c.fillRect(0,22,w,h);
     for(let row=0; row<6; row++)for(let j=-1;j<12;j++){

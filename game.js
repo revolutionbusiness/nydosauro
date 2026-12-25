@@ -13,7 +13,8 @@
   }
   const game=new Nyd.Runner(save,event);
   let mode='home',last=performance.now(),t=0,death=0,acc=0;
-  let previousNotice=0,noticeTimer,previousHud='';
+  let previousNotice=0,noticeTimer;
+  const previousHud={};
   const soundTrack=new Audio('assets/brezza.mp3');
   soundTrack.preload='none';soundTrack.loop=true;soundTrack.volume=.43;
   const anthem=new Audio('assets/evoluzione.mp3');
@@ -82,7 +83,7 @@
     hideNotice();previousNotice=game.time;
     $('noticeTop').textContent=s;$('noticeBig').textContent=big;$('noticeSub').textContent=sub;
     const el=$('notice');
-    void el.offsetWidth;el.classList.add('show');
+    el.classList.add('show');
     noticeTimer=setTimeout(hideNotice,1640)
   }
   function state(next){
@@ -92,19 +93,26 @@
     if(next==='home'){View.reset();record()}
   }
   function hud(){
-    const key=[game.meters,game.gained,game.guards,game.charge,game.level].join(',');
-    if(key===previousHud)return;
-    previousHud=key;
-    const level=game.level,f=game.form;
-    $('level').textContent='LV '+(level+1);
-    $('xp').textContent=game.gained+' XP';
-    $('distance').textContent=game.meters+' m';
-    $('progress').style.transform='scaleX('+(f.elite?1:game.growth)+')';
-    $('charge').textContent=game.guards?'Scudo × '+game.guards:game.charge+' / '+f.cost;
-    const s=Math.ceil(game.remaining-1e-8);
-    const clock=game.completed?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-    const title=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
-    if($('stage').textContent!==title)$('stage').textContent=title;
+    const h=previousHud,f=game.form,level=game.level;
+    const s=game.completed?-1:Math.ceil(game.remaining-1e-8);
+    if(level!==h.level)$('level').textContent='LV '+(level+1);
+    if(game.gained!==h.xp)$('xp').textContent=game.gained+' XP';
+    if(game.meters!==h.m)$('distance').textContent=game.meters+' m';
+    if(level!==h.level||h.charge!==game.charge||h.guards!==game.guards){
+      $('charge').textContent=game.guards?'Scudo × '+game.guards:game.charge+' / '+f.cost;
+      h.charge=game.charge;h.guards=game.guards
+    }
+    if(level!==h.level||s!==h.s){
+      const clock=s<0?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+      $('stage').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
+      h.s=s
+    }
+    const progress=f.elite?1:Math.round(game.growth*300)/300;
+    if(progress!==h.progress){
+      $('progress').style.transform='scaleX('+progress+')';
+      h.progress=progress
+    }
+    h.level=level;h.xp=game.gained;h.m=game.meters
   }
   function event(type,arg,value){
     View.effect(type,game,arg,value);
@@ -175,6 +183,7 @@
     }
     state('home');
   }
+  let samples=0,late=0;
   function frame(ms){
     const elapsed=Math.max(0,Math.min((ms-last)/1000,.065));last=ms;
     if(mode!=='pause'){
@@ -182,7 +191,15 @@
       if(mode==='run'){
         acc+=elapsed;
         while(acc>=1/120 && mode==='run'){game.step(1/120);acc-=1/120}
-        hud()
+        hud();
+        if(!game.morph&&elapsed>0){
+          if(elapsed>.020)late++;
+          if(++samples===48){
+            // Only lower pixel cost after a sustained run of missed frames.
+            if(late>=12)View.reduceCost();
+            late=samples=0
+          }
+        }
       }else if(mode==='hit'){
         death+=elapsed;if(death>.75)results();
       }
@@ -192,8 +209,8 @@
   }
   ROOT.addEventListener('pointerdown',e=>{
     if(e.button!==0||!e.isPrimary||e.target.closest('button'))return;
-    e.preventDefault();action()
-  });
+    action()
+  },{passive:true});
   ROOT.addEventListener('contextmenu',e=>e.preventDefault());
   ROOT.addEventListener('selectstart',e=>e.preventDefault());
   $('play').onclick=action;$('home').onclick=home;$('pause').onclick=pause;

@@ -16,7 +16,9 @@ Premi **GIOCA**. Fai un clic o un tocco in qualsiasi punto del percorso per salt
 | Frutto | 10 XP |
 | Uovo dorato | 30 XP |
 
-Ogni scenario dura **2 minuti di corsa effettiva**. La velocità aumenta fin dalla partenza. Dopo un minuto corri già fra il 44% e il 51% più veloce, secondo lo scenario, e l’accelerazione cresce fino al traguardo.
+Ogni scenario dura **2 minuti di corsa effettiva**. Dopo appena 30 secondi corri già dal 50% al 58% più veloce rispetto alla partenza e la velocità continua a salire fino al traguardo.
+
+Il primo ostacolo, la distanza tra i salti e la posizione dei premi cambiano a ogni corsa. Le gemme seguono nove traiettorie con altezze e distanze variabili. I tratti liberi possono contenere file di gemme, frutti o uova dorate. Un tocco dato negli ultimi 145 millisecondi di un salto viene eseguito appena il drago tocca terra.
 
 La barra verde indica la crescita del drago. Gli XP anticipano la trasformazione, che scatta al primo atterraggio sicuro dopo aver riempito la barra, intorno al primo minuto. Il tempo si ferma per **6 secondi** e la musica di sottofondo lascia spazio a una fanfara mentre il drago cambia forma. La corsa riparte da sola. Alla fine di ogni scenario, una seconda trasformazione introduce il mondo successivo. Dopo il ventesimo puoi continuare in modalità infinita.
 
