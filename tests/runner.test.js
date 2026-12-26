@@ -262,7 +262,7 @@ test('tutti i livelli sono raggiungibili con un tocco per salto e anticipi diver
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
     assert.equal(g.cleared,events.passed-events.choices);assert.ok(g.cleared>1500);
-    assert.ok(jumped.size<events.passed);assert.equal(events.bonus,120);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
+    assert.ok(jumped.size<events.passed);assert.equal(events.bonus,200);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
     assert.ok(g.completed);assert.ok(Math.abs(g.time-2400)<.01);
     assert.equal(events.finish,20);assert.ok(g.waiting);
     assert.equal(events.transform,40);assert.equal(events.evolve,39);
@@ -322,7 +322,7 @@ test('dossi e discese seguono la quota del salto e lasciano piane le soste',()=>
   }
   assert.ok(dips>20&&climbs>20)
 });
-test('sette interazioni in venti mondi, con e senza le due deviazioni facoltative',()=>{
+test('dieci interazioni in venti mondi, con e senza le due deviazioni facoltative',()=>{
   const {paths,routeNames}=require('../core');
   const played=new Set(),poses=new Set();
   for(const bypass of [true,false]){
@@ -330,8 +330,13 @@ test('sette interazioni in venti mondi, con e senza le due deviazioni facoltativ
       const activations=[];
       const g=new Runner(profile(),(e,k)=>{if(e==='bonus')activations.push(k)},seed(1828+f.stage));
       g.rank=f.stage*2;g.beginCourse();
-      assert.equal(g.routes.length,6);
-      assert.deepEqual(new Set(g.routes.map(z=>z.kind)),new Set(paths[f.stage]));
+      assert.equal(g.routes.length,10);
+      for(const half of [0,5]){
+        assert.equal(new Set(paths[f.stage]).size,5);
+        assert.deepEqual(new Set(g.routes.slice(half,half+5).map(z=>z.kind)),new Set(paths[f.stage]))
+      }
+      assert.ok(g.routes[0].at<7.3);
+      assert.ok(g.routes[4].end<59&&g.routes[9].end<119);
       for(let ticks=0;!g.over&&!g.waiting&&ticks<17500;ticks++){
         const ob=g.obstacles.find(o=>!o.passed);
         if(ob&&!g.air&&!g.deckHeight()&&ob.at-g.time<=.41&&!(bypass&&ob.choice))g.jump();
@@ -353,14 +358,14 @@ test('sette interazioni in venti mondi, con e senza le due deviazioni facoltativ
         if(g.sequence)assert.ok(!g.route&&!g.secret&&!g.deckHeight())
       }
       assert.ok(g.waiting&&!g.over,f.place);
-      const expected=g.routes.filter(z=>!bypass||!['portal','high'].includes(z.kind));
+      const expected=g.routes.filter(z=>!bypass||!['portal','high','cloud'].includes(z.kind));
       assert.deepEqual(activations,expected.map(z=>z.kind));
       for(const kind of activations)played.add(kind);
       assert.equal(g.gained,120);assert.equal(g.meters,Math.floor(distanceAt(120,f.stage)/36))
     }
   }
   assert.deepEqual(played,new Set(Object.keys(routeNames)));
-  for(const k of ['water','skip','flight','moon','secret','deck','spring','wind'])assert.ok(poses.has(k),k)
+  for(const k of ['water','skip','flight','moon','secret','deck','spring','wind','jet','chain'])assert.ok(poses.has(k),k)
 });
 test('la via segreta resta giocabile e una sconfitta azzera le interazioni',()=>{
   const g=new Runner(profile(),()=>{},seed(3041));

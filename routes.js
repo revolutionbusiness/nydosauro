@@ -2,6 +2,9 @@
 const Routes=(()=>{
   const navy='#14255a',yellow='#ffec34',white='#fffff6',cyan='#51ffff';
   const hints={
+    cloud:['SALTA SULLA NUVOLA','NUVOLA MOBILE'],
+    chain:['ATTERRA SUL PRIMO FUNGO','DOPPIO RIMBALZO!'],
+    jet:['SALTA SUL GEYSER','SPINTA DEL GEYSER'],
     water:['SALTA SULL’ACQUA','RIMBALZO SULL’ACQUA'],
     spring:['ATTERRA SUL FUNGO','SUPER SALTO!'],
     wind:['SALTA NEL VENTO','CORRENTE ASCENSIONALE'],
@@ -115,11 +118,51 @@ const Routes=(()=>{
         }
       }
     }
-    if(z.kind==='spring'){
-      const pad=offset+z.padX;
-      if(pad> -210&&pad<w+220){
-        const squash=z.taken?1-.66*clamp(1-Math.abs(time-z.bounceAt-.04)*6):1;
-        mushroom(c,pad,floor,Math.min(157,g.speed*.15),t,squash)
+    if(z.kind==='chain'||z.kind==='spring'){
+      for(let index=0;index<(z.kind==='chain'?2:1);index++){
+        const pad=offset+(index?z.secondX:z.padX);
+        if(pad<=-210||pad>=w+220)continue;
+        const squash=z.bounces===index+1?1-.66*clamp(1-Math.abs(time-z.bounceAt-.04)*6):1;
+        mushroom(c,pad,floor,Math.min(157,g.speed*.15),t,squash);
+        if(z.kind==='chain')star(c,pad+44,floor-141+6*Math.sin(t*7),11,index?yellow:cyan)
+      }
+    }
+    if(z.kind==='jet'&&a<b){
+      const hot=[1,8,14].includes(g.island);
+      const base=hot?'#ff5426':'#007dda',spray=hot?'#ffbb12':'#20e7ff';
+      rect(c,a,floor+1,b-a,25,base);rect(c,a,floor+1,b-a,8,spray);
+      const startJet=x-(x-start)*.49;
+      if(startJet<w+65&&startJet> -65){
+        for(let i=-5;i<=5;i++){
+          const h=(10-Math.abs(i))*18+15*Math.sin(t*12+i);
+          rect(c,startJet+i*10,floor-h,10,h,base);
+          rect(c,startJet+i*10,floor-h,8,h-22,i%3?spray:white)
+        }
+        arrow(c,startJet,floor-237+8*Math.sin(t*7),6)
+      }
+      if(z.taken&&g.jumpKind==='jet'){
+        for(let i=-5;i<=5;i++){
+          const p=(t*2+i*.45+3)%1;
+          const ht=(g.y-8)*(1-.017*i*i);
+          rect(c,px+i*9,floor-ht,10,ht,i%2?spray:base);
+          rect(c,px+i*9,floor-ht*p,7,18,white);
+          rect(c,px+i*(15+p*11),floor-g.y+98*p*p,8,9,i%2?spray:white)
+        }
+      }
+    }
+    if(z.kind==='cloud'){
+      const left=offset+z.lip,right=offset+z.edge;
+      const lift=z.taken?g.deckHeight(time):z.deck;
+      const top=floor-lift;
+      if(left<w&&right>0){
+        const l=Math.max(-80,left),r=Math.min(w+80,right);
+        for(let i=Math.max(0,Math.floor(-left/90)),u=left+i*90;u<r;u+=90){
+          ellipse(c,u+43,top+22,51,27,navy);
+          ellipse(c,u+43,top+21,48,23,'#8be2ff');
+          ellipse(c,u+49,top+14,42,18,white)
+        }
+        rect(c,l,top-5,r-l,8,navy);rect(c,l,top,r-l,16,white);
+        if(left> -100)arrow(c,left+29,top-55+Math.sin(t*6)*6,6)
       }
     }
     if(z.kind==='wind'||z.kind==='flight'){
@@ -181,7 +224,7 @@ const Routes=(()=>{
     const time=g.stageTime;
     const show=z.taken
       ?time<z.end&&time<z.at+(z.kind==='portal'?5:1.55)
-      :time<z.at+(z.kind==='spring'?.5:.03);
+      :time<z.at+((z.kind==='spring'||z.kind==='chain')?.5:.03);
     if(!show)return;
     const label=hints[z.kind][z.taken?1:0];
     const n=Math.min(w,h),size=n*(portrait?.058:.048);

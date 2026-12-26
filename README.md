@@ -1,6 +1,6 @@
 # Nydosauro
 
-[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/?v=16) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
 
 Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
 
@@ -8,7 +8,7 @@ Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mond
 
 ## Come si gioca
 
-Premi **GIOCA**. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il numero grande in alto a destra indica il punteggio. Un metro vale un punto, così puoi confrontarlo con il record delle partite precedenti. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
+Scegli il tuo nome tra **Aldo, Nico, Annalisa, Crystal e Grazia**, poi premi **GIOCA**. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il numero grande in alto a destra indica il punteggio. Un metro vale un punto, così puoi confrontarlo con il record delle partite precedenti. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
 
 Ogni scenario dura **due minuti di corsa effettiva**. Guadagni 1 XP al secondo. Durante le trasformazioni il cronometro, i metri e gli XP totali rimangono fermi. I tocchi vengono ignorati e non puoi perdere.
 
@@ -20,23 +20,36 @@ A parità di scenario e di secondo, la velocità è aumentata del 50% rispetto a
 
 **Un salto basta anche per una coppia o una tripletta ravvicinata.** Gli ostacoli singoli si alternano a gruppi, brevi raffiche e tratti di respiro. Il numero di salti cambia a ogni partita. In ciascun minuto di corsa, gli intervalli tra i centri di due salti distinti vanno da 1,04 a 2,16 secondi.
 
-La prima collisione conclude la partita. La partita successiva ricomincia dal primo livello con zero metri e zero esperienza. Sul titolo vedi la distanza migliore e la forma raggiunta in quella corsa. Record, ultima corsa e preferenza audio rimangono nel browser del dispositivo. Se cancelli i dati del sito, perdi anche il record.
+La prima collisione conclude la partita. La partita successiva ricomincia dal primo livello con zero metri e zero esperienza. Dopo la sconfitta vedi la classifica, il tuo posto e i metri di ciascun giocatore. La casetta ti permette di cambiare nome.
 
-## Sette modi di saltare
+## La classifica fra telefoni
 
-[Guarda le sette interazioni in 42 secondi](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=15)
+Aprite tutti [lo stesso link](https://revolutionbusiness.github.io/nydosauro/?v=16). Al titolo compare il miglior record del gruppo con il drago corrispondente. Quando scegli il tuo nome, vedi il tuo record. A parità di metri e livello, due giocatori occupano lo stesso posto. La versione 16 apre una nuova gara e scarta i record precedenti.
 
-Ogni scenario combina due interazioni e offre sei occasioni per provarle. Quando appare il suggerimento, salta mentre il cursore passa sul verde. Il comando resta un singolo tocco o clic. Sulla via alta e presso i portali puoi anche proseguire a terra.
+La classifica si aggiorna automaticamente alla fine della corsa, al ritorno online e ogni otto secondi al titolo e nel riepilogo. Il servizio su Sites conserva il numero del profilo, il miglior punteggio e il livello di ciascun giocatore. Chiunque abbia il link può scegliere uno dei cinque nomi. La scelta è libera e si basa sulla fiducia.
+
+L’ultima corsa e l’audio sono salvati sul dispositivo. Se perdi la connessione, il browser conserva i record da inviare e riprova al ritorno della rete o alla successiva apertura dello stesso indirizzo. Se cancelli i dati prima dell’invio, perdi i record ancora in attesa. La versione aperta dal disco o da una copia del sito usa una classifica locale separata.
+
+## Dieci interazioni con un solo salto
+
+[Guarda le dieci interazioni in un minuto](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=16) · [Ascolta i 20 temi originali](https://revolutionbusiness.github.io/nydosauro/musica.html?v=16)
+
+Ogni scenario offre cinque interazioni diverse in ciascun minuto. Il primo tratto speciale arriva entro i primi otto secondi. L’ordine varia a ogni partita. Salta mentre il cursore passa sul verde. Sulla via alta, presso le nuvole e i portali puoi anche proseguire a terra.
+
+Ogni mondo ha un tema di 60 secondi, che riparte dopo l’evoluzione di metà percorso. Il gioco carica il brano dello scenario in corso al momento della partenza.
 
 | Interazione | Come funziona | Scenari |
 | --- | --- | --- |
-| Salti sull’acqua | Salta gli ostacoli a tempo. Ogni atterraggio sull’acqua dà un piccolo rimbalzo. | 1, 5, 6, 13 |
-| Fungo elastico | Salta il primo ostacolo e atterra sul cappello viola. La spinta ti porta oltre il successivo. | 1, 4, 7, 11, 14 |
-| Corrente ascensionale | Salta tra le frecce gialle per farti sollevare sopra due pericoli. | 2, 5, 8, 9, 15, 19 |
-| Via alta | Raggiungi la piattaforma per correre sopra gli ostacoli. Il drago scende da solo alla fine. | 2, 4, 7, 9, 10, 12, 17 |
-| Gravità lunare | Nei tratti stellati il salto dura più a lungo. Aspetta la discesa prima di saltare ancora. | 3, 8, 14, 16, 18 |
-| Portale segreto | Attraversa l’anello in salto e supera tre cristalli nella via stellata. Rientri automaticamente. | 3, 6, 10, 12, 16, 18, 20 |
-| Volo libero | Stacca sulla rampa per aprire le ali e planare sopra tre ostacoli. | 11, 13, 15, 17, 19, 20 |
+| Salti sull’acqua | Salta gli ostacoli a tempo. Ogni atterraggio sull’acqua dà un piccolo rimbalzo. | 1, 5, 6, 7, 8, 13 |
+| Fungo elastico | Salta il primo ostacolo e atterra sul cappello viola. La spinta ti porta oltre il successivo. | 1, 4, 6, 7, 10, 11, 14 |
+| Corrente ascensionale | Salta tra le frecce gialle per farti sollevare sopra due pericoli. | 2, 3, 4, 5, 6, 8, 9, 13, 15, 18, 19 |
+| Via alta | Raggiungi la piattaforma per correre sopra gli ostacoli. Il drago scende da solo alla fine. | 2, 3, 4, 5, 7, 9, 10, 12, 13, 15, 17 |
+| Gravità lunare | Nei tratti stellati il salto dura più a lungo. Aspetta la discesa prima di saltare ancora. | 3, 5, 8, 9, 10, 12, 14, 16, 18, 19, 20 |
+| Portale segreto | Attraversa l’anello in salto e supera tre cristalli nella via stellata. Rientri automaticamente. | 1, 2, 3, 6, 7, 10, 11, 12, 15, 16, 18, 20 |
+| Volo libero | Stacca sulla rampa per aprire le ali e planare sopra tre ostacoli. | 11, 12, 13, 14, 15, 17, 18, 19, 20 |
+| Nuvola mobile | Salta sulla nuvola per farti trasportare sopra i pericoli mentre sale e scende. | 1, 3, 4, 8, 10, 11, 14, 16, 17, 18, 19 |
+| Doppio rimbalzo | Atterra sul primo fungo per rimbalzare fino al secondo. | 2, 4, 7, 9, 11, 12, 14, 16, 17, 20 |
+| Geyser | Salta nel getto per farti sollevare sopra due ostacoli. | 1, 2, 5, 6, 8, 9, 13, 15, 16, 17, 19, 20 |
 
 ## Terreno e pericoli
 
@@ -82,7 +95,7 @@ I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che sco
 
 Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali. I video sono anteprime separate e non vengono scaricati durante il gioco.
 
-Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. I test simulano anche le sette interazioni e il percorso alternativo a terra. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
+Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js tests/players.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. I test simulano anche le dieci interazioni e il percorso alternativo a terra. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
 
 ## Crediti
 

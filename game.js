@@ -1,21 +1,76 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
-  const ROOT=$('game'),KEY='nydosauro.score.v1';
-  const read=()=>{try{return Nyd.profile(JSON.parse(localStorage.getItem(KEY)))}catch{return Nyd.profile()}};
-  const save=read();
+  const ROOT=$('game'),API='https://nydosauro-classifica.adeptknack17.chatgpt.site/v16';
+  // Test builds served on localhost and standalone files cannot write to the league.
+  const online=location.origin==='https://revolutionbusiness.github.io'&&location.pathname.startsWith('/nydosauro/');
+  let storage;
+  try{storage=window.localStorage}catch{}
+  let table=Players.open(storage),chosen=-1,connected=null,busy=false,again=false;
+  const save=Nyd.profile({sound:table.sound});
   function store(){
+    table=Players.save(storage,table,chosen,save);
+    if(Players.queue(table).length)sync()
+  }
+  function updateProfile(){
+    const leader=Players.standings(table)[0],index=chosen<0?leader.id:chosen;
+    const row=table.rows[index];
+    save.best={...row.best};save.last=chosen<0?{m:0,level:0}:{...row.last};
+    if(mode==='home'){
+      $('recordTitle').textContent=chosen<0&&!leader.m?'RECORD':Players.names[index].toUpperCase();
+      record()
+    }
+    if(mode==='over')showBoard()
+  }
+  function choose(i){
+    chosen=i;
+    $('play').disabled=i<0;
+    for(const [id,b] of Array.from($('names').children).entries())b.setAttribute('aria-pressed',String(i===id));
+    updateProfile();
+    sync()
+  }
+  function showBoard(){
+    const rows=Players.standings(table),me=rows.find(r=>r.id===chosen);
+    $('standing').textContent=me?.rank?me.name+' · '+me.rank+'° posto':'';
+    const list=$('leaderboard');
+    list.replaceChildren(...rows.map(r=>{
+      const li=document.createElement('li');
+      if(r.id===chosen)li.setAttribute('aria-current','true');
+      for(const field of [r.rank?r.rank+'°':'–',r.name,r.id===chosen?'TU':'',r.m?'LV '+(r.level+1):'–',r.m+' m']){
+        const cell=document.createElement('span');cell.textContent=field;li.append(cell)
+      }
+      return li
+    }));
+    $('network').textContent=!online?'Classifica locale':connected===false?
+      (Players.queue(table).length?'Offline · record in attesa di invio':'Offline · ultimi dati salvati'):
+      connected===null||Players.queue(table).length?'Sincronizzazione…':'Classifica online'
+  }
+  async function sync(){
+    if(!online)return;
+    if(busy){again=true;return}
+    busy=true;
     try{
-      const cached=read();
-      if(cached.best.m>save.best.m || cached.best.m===save.best.m&&cached.best.level>save.best.level)save.best=cached.best;
-      localStorage.setItem(KEY,JSON.stringify(save))
-    }catch{ /* Session records are still available if the browser blocks storage. */ }
+      const data=await Players.exchange(table,API);
+      table=Players.reconcile(storage,table,data);
+      connected=true
+    }catch{connected=false}
+    finally{
+      busy=false;updateProfile();
+      if(again){again=false;sync()}
+    }
   }
   const game=new Nyd.Runner(save,event);
   let mode='home',last=performance.now(),t=0,death=0,acc=0;
   let noticeTimer;
   const previousHud={};
-  const soundTrack=new Audio('assets/brezza.mp3');
+  const soundTrack=new Audio();
+  let tuned=-1;
+  function tune(){
+    if(tuned!==game.island){
+      soundTrack.pause();tuned=game.island;
+      soundTrack.src='assets/musica/'+String(tuned+1).padStart(2,'0')+'.mp3'
+    }else if(soundTrack.readyState)soundTrack.currentTime=0
+  }
   soundTrack.preload='none';soundTrack.loop=true;soundTrack.volume=.43;
   const anthem=new Audio('assets/evoluzione.mp3');
   anthem.preload='auto';anthem.volume=.38;
@@ -76,8 +131,12 @@
     $('recordForm').hidden=!save.best.m;
     $('bestLevel').textContent='LV '+(save.best.level+1);
     View.portraitDino('portrait',save.best.level);
-    $('last').hidden=!(save.last.m && save.last.m!==save.best.m);
-    $('last').textContent='Ultima corsa  ·  '+save.last.m+' m  ·  LV '+(save.last.level+1)
+    const status=!online?'Locale':connected===false?'Offline':connected===null?'Connessione…':'Online';
+    const recent=save.last.m&&save.last.m!==save.best.m;
+    $('last').hidden=false;
+    $('last').textContent=recent?status+'  ·  Ultima corsa '+save.last.m+' m  ·  LV '+(save.last.level+1):
+      status==='Online'?'Classifica online':status;
+    $('last').dataset.status=status
   }
   function hideNotice(){clearTimeout(noticeTimer);$('notice').classList.remove('show')}
   function notify(s,big,sub=''){
@@ -91,7 +150,7 @@
     mode=next;ROOT.dataset.mode=next;
     if(next!=='run'){hideNotice();soundTrack.pause();stopCue()}
     $('play').querySelector('span').textContent=next==='ready'?'START':next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'GIOCA';
-    if(next==='home'){ROOT.classList.remove('evolving');View.reset();record()}
+    if(next==='home'){ROOT.classList.remove('evolving');View.reset();choose(-1)}
   }
   const initialSpeed=Nyd.BASE_SPEED;
   function hud(){
@@ -132,11 +191,12 @@
     if(type==='route')$('raceStatus').textContent=Nyd.routeNames[value];
     if(type==='bonus'){
       $('raceStatus').textContent='Bonus · '+Nyd.routeNames[value];
-      if(value==='spring')fx(190,1220,.29,.085,'triangle');
+      if(value==='spring'||value==='chain')fx(190,1220,.29,.085,'triangle');
       else if(value==='portal')fx(960,190,.48,.06);
       else if(value==='flight'||value==='wind')fx(270,780,.42,.048);
       else fx(620,1140,.18,.052)
     }
+    if(type==='rebound')fx(400,1650,.29,.08,'triangle');
     if(type==='splash')fx(410,180,.09,.04);
     if(type==='rest'){hideNotice();score()}
     if(type==='transform'){
@@ -161,7 +221,7 @@
     if(type==='complete')notify('20 SCENARI COMPLETATI','Drago supremo!','Corsa infinita');
     if(type==='resume'){
       $('raceStatus').textContent='Via!';
-      score();fx(900,900,.18,.07)
+      tune();score();fx(900,900,.18,.07)
     }
     if(type==='end'){
       store();state('hit');death=0;
@@ -177,7 +237,7 @@
     totem:'Raggiungi il punto più alto del salto sopra il totem.'
   };
   function results(){
-    state('over');
+    state('over');showBoard();sync();
     $('outcome').textContent=game.newRecord?'NUOVO RECORD!':'FINE CORSA';
     $('total').textContent=game.meters+' m';
     $('stats').textContent='Record '+save.best.m+' m   ·   '+game.gained+' XP   ·   '+game.cleared+(game.cleared===1?' ostacolo':' ostacoli');
@@ -194,17 +254,18 @@
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
+    if(chosen<0)return;
     $('raceStatus').textContent='';
     state('run');game.reset();View.reset();hud();
     acc=0;last=performance.now();death=0;
-    enableAudio();
+    tune();enableAudio();
     game.jump();
     notify('LIVELLO 1','Salta gli ostacoli!','Evolvi dopo 60 secondi')
   }
   function action(){
     if(mode==='ready'){
       if(!game.startNext())return;
-      state('run');acc=0;last=performance.now();View.reset();hud();enableAudio();return
+      state('run');acc=0;last=performance.now();View.reset();hud();tune();enableAudio();return
     }
     if(mode==='home'||mode==='over'){begin();return}
     if(mode==='pause'){state('run');last=performance.now();enableAudio();return}
@@ -244,7 +305,7 @@
     requestAnimationFrame(frame);
   }
   ROOT.addEventListener('pointerdown',e=>{
-    if(mode==='ready'||e.button!==0||!e.isPrimary||e.target.closest('button'))return;
+    if(mode!=='run'||e.button!==0||!e.isPrimary||e.target.closest('button'))return;
     action()
   },{passive:true});
   ROOT.addEventListener('contextmenu',e=>e.preventDefault());
@@ -277,14 +338,27 @@
       e.preventDefault();action()
     }
   });
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else sync()});
   window.addEventListener('pagehide',pause);
-  window.addEventListener('storage',e=>{if(e.key===KEY){const now=read();save.best=now.best;save.last=now.last;record()}});
+  window.addEventListener('storage',e=>{
+    if(e.key!==Players.key||!e.newValue)return;
+    table=Players.merge(Players.open(storage),table);updateProfile()
+  });
+  window.addEventListener('online',sync);
+  window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
+  setInterval(()=>{
+    if(!document.hidden&&(mode==='over'||mode==='home'||Players.queue(table).length))sync()
+  },8000);
   function resize(){
     View.resize();
     if(mode==='pause'||mode==='ready')View.draw(game,save,mode,t,death,0)
   }
   window.addEventListener('resize',resize);
   $('hint').querySelector('span').textContent=matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare';
-  soundUI();record();View.wordmark();requestAnimationFrame(frame);
+  Players.names.forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=name;b.onclick=()=>choose(i);
+    $('names').append(b)
+  });
+  soundUI();choose(-1);View.wordmark();requestAnimationFrame(frame);
 })();

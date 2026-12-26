@@ -53,10 +53,13 @@ const View=(()=>{
   function opening(save,t){
     const l=save.best.level;
     const x=width*(portrait?.243+.068*l/39:.223),y=floor+2;
-    const size=(portrait?1.57:1.55)/(1+l*.009);
+    // Keep the crest and wings below the player selector, including on short phones.
+    const cap=l===0?108:l<9?150:l<19?171:l<29?183:l<38?204:l===38?222:249;
+    const room=height*(portrait?.15:.242);
+    const size=Math.min(room/cap,(portrait?1.57:1.55)/(1+l*.009));
     shadow(x-8,y,64*size);
     Pixels.dragon(c,x,y,size,l,t);
-    Pixels.enemy(c,{type:'plant'},width*.78,y,1.37,t,375,Nyd.forms[0],400)
+    Pixels.enemy(c,{type:'plant'},width*.78,y,Math.min(1.37,room/127),t,375,Nyd.forms[0],400)
   }
   function sparkle(x,y,r){
     r=Math.round(r);

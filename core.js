@@ -231,30 +231,54 @@ const Nyd = (() => {
   // Pair the interactive stretches with each world's terrain. Flight starts
   // only after level 21, when the dragon has wings of its own.
   const paths=[
-    ['water','spring'],['wind','high'],['moon','portal'],['spring','high'],
-    ['wind','water'],['water','portal'],['high','spring'],['wind','moon'],
-    ['high','wind'],['portal','high'],['spring','flight'],['high','portal'],
-    ['water','flight'],['spring','moon'],['flight','wind'],['portal','moon'],
-    ['high','flight'],['moon','portal'],['wind','flight'],['portal','flight']
+    ['water','spring','jet','cloud','portal'],
+    ['wind','high','jet','chain','portal'],
+    ['moon','portal','wind','cloud','high'],
+    ['spring','high','chain','wind','cloud'],
+    ['wind','water','jet','high','moon'],
+    ['water','portal','jet','wind','spring'],
+    ['high','spring','chain','portal','water'],
+    ['wind','moon','water','jet','cloud'],
+    ['high','wind','chain','moon','jet'],
+    ['portal','high','cloud','moon','spring'],
+    ['spring','flight','cloud','chain','portal'],
+    ['high','portal','chain','moon','flight'],
+    ['water','flight','high','jet','wind'],
+    ['spring','moon','chain','cloud','flight'],
+    ['flight','wind','jet','high','portal'],
+    ['portal','moon','jet','chain','cloud'],
+    ['high','flight','chain','jet','cloud'],
+    ['moon','portal','flight','wind','cloud'],
+    ['wind','flight','cloud','jet','moon'],
+    ['portal','flight','moon','jet','chain']
   ];
   const routeNames={water:'Salti sull’acqua',spring:'Fungo elastico',wind:'Corrente ascensionale',
-    high:'Via alta',moon:'Gravità lunare',flight:'Volo libero',portal:'Portale segreto'};
-  const span={water:3,spring:2,wind:2,high:3,moon:3,flight:3,portal:4};
-  function planRoutes(stage,arrivals){
+    high:'Via alta',moon:'Gravità lunare',flight:'Volo libero',portal:'Portale segreto',
+    jet:'Geyser',cloud:'Nuvola mobile',chain:'Doppio rimbalzo'};
+  const span={water:3,spring:2,wind:2,high:3,moon:3,flight:3,portal:4,jet:2,cloud:3,chain:3};
+  function planRoutes(stage,arrivals,rand){
+    if(!arrivals.length)return [];
     const routes=[];
-    // Use existing jump positions, so no additional input or fixed gap is
-    // introduced. Reserve space on both sides of each interlude.
-    for(const [i,target] of [9,26,43,70,87,104].entries()){
-      const kind=paths[stage][i%2];
-      const first=arrivals.findIndex(t=>t>=target);
-      if(first===-1)continue;
-      const times=arrivals.slice(first,first+span[kind]);
-      const at=times[0],last=times.at(-1),end=last+.47;
-      routes.push({kind,first,times,at,last,end,taken:false,entry:at-.78,
-        pad:at+.32,deck:182,from:distanceAt(at-.78,stage),
-        to:distanceAt(end,stage),x:distanceAt(at,stage),
-        padX:distanceAt(at+.32,stage),lip:distanceAt(at+.04,stage),
-        edge:distanceAt(last+.13,stage)})
+    // Five stretches per half, timed to the existing obstacles. Keep space
+    // for the cue, a clean landing, and the pause at each minute mark.
+    for(const start of [0,60]){
+      const options=paths[stage].slice();
+      for(const target of [4.1,15,26,37,48]){
+        const i=Math.floor(rand()*options.length);
+        const index=options[i]===routes.at(-1)?.kind?(i+1)%options.length:i;
+        const kind=options.splice(index,1)[0];
+        const from=start+target+rand()*.95;
+        const first=arrivals.findIndex(t=>t>=from);
+        const times=arrivals.slice(first,first+span[kind]);
+        const at=times[0],last=times.at(-1),end=last+.47;
+        const deck=kind==='cloud'?166:182;
+        routes.push({kind,first,times,at,last,end,taken:false,entry:at-.78,
+          pad:at+.32,deck,from:distanceAt(at-.78,stage),
+          to:distanceAt(end,stage),x:distanceAt(at,stage),
+          padX:distanceAt(at+.32,stage),lip:distanceAt(at+.04,stage),
+          secondX:distanceAt(times[1]+.32,stage),bounces:0,
+          edge:distanceAt(last+.13,stage)})
+      }
     }
     return routes
   }
@@ -296,8 +320,9 @@ const Nyd = (() => {
     }
     deckHeight(t=this.stageTime){
       const z=this.route;
-      if(z?.kind!=='high'||!z.taken||t<z.at||t>=z.end)return 0;
-      return z.deck*ramp((z.end-t)/.34)
+      if((z?.kind!=='high'&&z?.kind!=='cloud')||!z.taken||t<z.at||t>=z.end)return 0;
+      const lift=z.kind==='cloud'?34*Math.sin((t-z.at)*4):0;
+      return (z.deck+lift)*ramp((z.end-t)/.34)
     }
     useRoute(zone){
       if(zone.taken)return;
@@ -322,10 +347,13 @@ const Nyd = (() => {
       if(z&&t>=z.entry&&t<z.last){
         const index=z.times.findIndex(at=>at>t);
         const first=index===0&&t<z.at-.09;
-        if(first&&(z.kind==='wind'||z.kind==='flight')){
+        if(first&&z.kind==='jet'){
+          kind='jet';duration=z.last+.37-t;apex=256;
+          this.useRoute(z)
+        }else if(first&&(z.kind==='wind'||z.kind==='flight')){
           kind=z.kind;duration=z.last+.37-t;apex=kind==='wind'?236:215;
           this.useRoute(z)
-        }else if(first&&z.kind==='high'){
+        }else if(first&&(z.kind==='high'||z.kind==='cloud')){
           kind='high';apex=237
         }else if(z.kind==='moon'||z.kind==='water'){
           kind=z.kind;
@@ -355,7 +383,7 @@ const Nyd = (() => {
       this.nextHill=3;
       const arrivals=endless?[]:schedule(stage,this.random);
       const endlessAt=endless?DURATION+CLEAR+1.35+this.random()*.21:null;
-      this.routes=planRoutes(stage,arrivals);
+      this.routes=planRoutes(stage,arrivals,this.random);
       this.route=null;this.routeIndex=0;
       this.jumpKind='';this.duration=JUMP;this.apex=APEX;
       this.stream={stage,start,epoch,arrivals,endlessAt,cursor:0,specialAt:2+Math.floor(this.random()*3),
@@ -405,6 +433,10 @@ const Nyd = (() => {
         y=this.apex*lift*glide;
         if(kind==='flight')y+=lift*glide*12*Math.sin(air*6)
       }
+      if(kind==='jet'){
+        // A fast vertical launch, then two crests on the jet.
+        y=(this.apex-82*Math.sin(Math.PI*u)**4)*ramp(air/.35)*ramp((this.duration-air)/.42)
+      }
       if(kind==='high')y-=this.deckHeight();
       return Math.max(0,y+this.takeoff+(this.landing-this.takeoff)*u-this.elevation(x))
     }
@@ -414,7 +446,7 @@ const Nyd = (() => {
         const stream=this.stream,{stage,epoch,start,cursor,arrivals}=stream;
         const arrival=arrivals[cursor]??stream.endlessAt,f=islands[stage];
         const zone=this.routes.find(z=>cursor>=z.first&&cursor<z.first+z.times.length);
-        const choice=zone?.first===cursor&&(zone.kind==='high'||zone.kind==='portal');
+        const choice=zone?.first===cursor&&(zone.kind==='high'||zone.kind==='cloud'||zone.kind==='portal');
         // Keep special attacks and collapsing bridges outside the bonus stretches.
         if(zone&&cursor===stream.specialAt)stream.specialAt=zone.first+zone.times.length;
         const special=cursor===stream.specialAt;
@@ -548,13 +580,15 @@ const Nyd = (() => {
       this.y=this.altitude(this.air,this.pos);
       if(z&&!z.taken&&t>=z.at&&t<z.at+dt+.00001){
         if(z.kind==='portal'&&this.y>=112)this.useRoute(z);
-        if(z.kind==='high'&&this.y>=z.deck){
+        if((z.kind==='high'||z.kind==='cloud')&&this.y>=z.deck){
           this.useRoute(z);
-          this.y-=z.deck
+          this.y-=this.deckHeight()
         }
       }
       const onDeck=this.jumpKind==='high'&&z?.taken&&this.air>this.duration/2&&this.y<=0;
-      const bounce=!this.sequence&&z?.kind==='spring'&&!z.taken&&Math.abs(t-z.pad)<.17
+      const spring=z?.kind==='spring'||z?.kind==='chain';
+      const bounce=!this.sequence&&spring&&z.bounces<(z.kind==='chain'?2:1)
+        &&Math.abs(t-z.times[z.bounces]-.32)<.17
         &&this.air>this.duration/2&&this.y<=67;
       if(this.air<this.duration&&!onDeck&&!bounce)return;
       const kind=this.jumpKind;
@@ -562,7 +596,9 @@ const Nyd = (() => {
       this.air=this.y=0;this.jumpKind='';
       this.report('land');
       if(bounce){
-        this.launch('spring',z.last+.36-t,225);
+        const first=z.kind==='chain'&&!z.bounces;
+        this.launch(first?'chain':'spring',(first?z.times[1]+.32:z.last+.36)-t,first?192:225);
+        if(z.bounces++)this.report('rebound');
         this.takeoff=this.y=contact;
         z.bounceAt=t;
         this.useRoute(z)

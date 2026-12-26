@@ -201,17 +201,17 @@ test('tutte le interazioni e il mondo segreto vengono ridisegnati senza scie',as
     const seen=new Set();
     for(const stage of [0,1,2,14]){
       game.reset();game.rank=stage*2;game.beginCourse();
-      for(let i=0;i<4600;i++){
+      for(let i=0;i<7100;i++){
         const ob=game.obstacles.find(o=>!o.passed);
         if(!game.air&&!game.deckHeight()&&ob&&ob.at-game.time<=.42)game.jump();
         game.step(1/120);
         const z=game.route;
-        if(!z||seen.has(z.kind)||game.stageTime<z.at+(z.kind==='spring'?.38:.13))continue;
+        if(!z||seen.has(z.kind)||game.stageTime<z.at+((z.kind==='spring'||z.kind==='chain')?.38:.13))continue;
         assert.ok(z.taken,z.kind);
         view.draw(game,game.save,'run',0,0,.01);
         assert.equal(leftovers(),0,z.kind);seen.add(z.kind)
       }
     }
-    assert.equal(seen.size,7)
+    assert.equal(seen.size,10)
   }
 });

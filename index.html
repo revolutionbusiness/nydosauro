@@ -9,22 +9,23 @@
   <meta name="description" content="Un tocco per saltare. Conquista 20 scenari, supera gli ostacoli e porta il tuo Nydosauro al livello 40!">
   <meta property="og:title" content="Nydosauro">
   <meta property="og:description" content="20 scenari, 40 evoluzioni. Quanto lontano arriverai?">
-  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=15">
+  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=16">
   <title>NYDOSAURO</title>
-  <link rel="icon" type="image/png" href="assets/icona.png?v=15">
-  <link rel="apple-touch-icon" href="assets/icona.png?v=15">
+  <link rel="icon" type="image/png" href="assets/icona.png?v=16">
+  <link rel="apple-touch-icon" href="assets/icona.png?v=16">
   <link rel="preload" href="assets/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=15">
-  <script defer src="core.js?v=15"></script>
-  <script defer src="dino.js?v=15"></script>
-  <script defer src="bestiary.js?v=15"></script>
-  <script defer src="scenery.js?v=15"></script>
-  <script defer src="hazards.js?v=15"></script>
-  <script defer src="pixels.js?v=15"></script>
-  <script defer src="landscape.js?v=15"></script>
-  <script defer src="routes.js?v=15"></script>
-  <script defer src="render.js?v=15"></script>
-  <script defer src="game.js?v=15"></script>
+  <link rel="stylesheet" href="style.css?v=16">
+  <script defer src="core.js?v=16"></script>
+  <script defer src="dino.js?v=16"></script>
+  <script defer src="bestiary.js?v=16"></script>
+  <script defer src="scenery.js?v=16"></script>
+  <script defer src="hazards.js?v=16"></script>
+  <script defer src="pixels.js?v=16"></script>
+  <script defer src="landscape.js?v=16"></script>
+  <script defer src="routes.js?v=16"></script>
+  <script defer src="render.js?v=16"></script>
+  <script defer src="players.js?v=16"></script>
+  <script defer src="game.js?v=16"></script>
 </head>
 <body>
   <main id="game" data-mode="home" aria-label="Nydosauro">
@@ -36,7 +37,7 @@
         <svg class="trophy" viewBox="0 0 16 16" aria-hidden="true">
           <path fill="currentColor" fill-rule="evenodd" d="M3 1H13V2H16V6H15V8H12V9H11V10H9V13H12V15H4V13H7V10H5V9H4V8H1V6H0V2H3ZM1 3V6H2V7H3V3ZM13 3V7H14V6H15V3ZM5 3V6H6V3Z"/>
         </svg>
-        <div><small>RECORD</small><strong id="best">0 m</strong></div>
+        <div><small id="recordTitle">RECORD</small><strong id="best">0 m</strong></div>
         <div id="recordForm" hidden><canvas id="portrait" width="160" height="128"></canvas><b id="bestLevel"></b></div>
       </div>
       <div id="hud" class="glass">
@@ -65,6 +66,10 @@
       </div>
       <div id="points"><span class="sr">Punteggio </span><span id="distance">00000</span><small>m</small></div>
     </header>
+    <section id="picker" aria-labelledby="question">
+      <h2 id="question">Come ti chiami?</h2>
+      <div id="names"></div>
+    </section>
     <div id="last" hidden></div>
     <div id="stage">
       <span id="route"></span>
@@ -74,6 +79,7 @@
     <div id="notice" role="status"><small id="noticeTop"></small><strong id="noticeBig"></strong><span id="noticeSub"></span></div>
     <div id="veil"></div>
     <section id="results" aria-label="Fine corsa">
+      <div id="summary">
       <h2 id="outcome"></h2>
       <div id="total"></div>
       <div id="stats"></div>
@@ -84,6 +90,12 @@
         </div>
       </div>
       <p id="reason"></p>
+      </div>
+      <div id="board">
+        <h2>Classifica <span id="standing"></span></h2>
+        <ol id="leaderboard"></ol>
+        <div id="network" role="status"></div>
+      </div>
     </section>
     <div id="paused">PAUSA</div>
     <section id="checkpoint" role="status">
@@ -96,7 +108,7 @@
       <div id="destination"></div>
       <div class="row">
         <button id="home" class="icon glass" aria-label="Torna al titolo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 14L16 2 30 14 27 17 25 15V29H19V20H13V29H7V15L5 17Z"/></svg></button>
-        <button id="play"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 2H9V5H14V8H19V11H24V14H29V22H24V25H19V28H14V31H9V34H4Z"/></svg><span>GIOCA</span></button>
+        <button id="play" disabled><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 2H9V5H14V8H19V11H24V14H29V22H24V25H19V28H14V31H9V34H4Z"/></svg><span>GIOCA</span></button>
       </div>
       <div id="hint"><svg viewBox="0 0 26 28" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 6L4 3M11 4V1M15 6L18 3"/><path fill="currentColor" d="M9 18V8C9 5 13 5 13 8V13C14 11 17 12 17 14C19 13 21 14 21 16Q25 16 24 20L22 27H10L3 18Q2 14 6 15Z"/></svg><span>Un tocco per saltare</span></div>
     </div>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le musiche di NYDOSAURO</title>
+<link rel="icon" href="assets/icona.png">
+<style>
+@font-face{font-family:Jersey;src:url('assets/Jersey10.woff2') format('woff2');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#162453;background:#fffbea;font:400 1.35rem/1.1 Jersey,monospace}
+main{width:min(94%,940px);margin:0 auto;padding:1.2rem 0 3rem}
+header,article,nav,footer{display:flex;align-items:center;gap:1rem}
+header{background:#56ceff;border-bottom:4px solid #162453;padding:1.6rem max(3%,(100vw - 940px)/2)}
+header div{flex:1}
+h1,h2,p{margin:0;font-weight:400}
+h1{font-size:clamp(2rem,6vw,4.2rem);line-height:.95;color:#ffdd2b;text-shadow:0 3px #162453,2px 0 #162453,-2px 0 #162453,0 -2px #162453}
+p{margin-top:.35rem}
+a{color:inherit;text-underline-offset:.18em}
+header a{color:white;background:#e93d1c;border:3px solid #162453;box-shadow:0 4px #162453;padding:.38em .64em;text-decoration:none}
+article{border-bottom:2px solid #d5d9c8;padding:1rem .25em;flex-wrap:wrap}
+article.active{background:#ffeb86}
+canvas{image-rendering:pixelated;width:4.7rem;height:3.85rem}
+h2{font-size:clamp(1.47rem,3vw,2rem)}
+section{flex:1;min-width:12rem}
+small{font-size:1.15rem;color:#295197}
+audio{max-width:100%;height:44px}
+nav{gap:.65rem}
+footer{padding-top:2rem;justify-content:center}
+@media(max-width:720px){article{gap:.55rem}audio{flex:1;min-width:9rem}section{flex-basis:calc(100% - 6rem)}nav{font-size:1.12rem}}
+</style>
+<script src="core.js?v=16"></script>
+<script src="dino.js?v=16"></script>
+<script src="pixels.js?v=16"></script>
+</head>
+<body>
+<header><div><h1>NYDOSAURO</h1><p>20 scenari · 20 brani originali</p></div><a href="index.html?v=16">GIOCA</a></header>
+<main>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>01 · Laguna smeraldo</small><h2>Salti di corallo</h2></section>
+  <audio controls preload="none" aria-label="Salti di corallo" src="assets/musica/01.mp3"></audio>
+  <nav><a href="assets/musica/01.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>02 · Vulcano corallo</small><h2>Tamburi di magma</h2></section>
+  <audio controls preload="none" aria-label="Tamburi di magma" src="assets/musica/02.mp3"></audio>
+  <nav><a href="assets/musica/02.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>03 · Isole della luna</small><h2>Giro di luna</h2></section>
+  <audio controls preload="none" aria-label="Giro di luna" src="assets/musica/03.mp3"></audio>
+  <nav><a href="assets/musica/03.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>04 · Valle dei ciliegi</small><h2>Petali in festa</h2></section>
+  <audio controls preload="none" aria-label="Petali in festa" src="assets/musica/04.mp3"></audio>
+  <nav><a href="assets/musica/04.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>05 · Oasi del Sole</small><h2>Miraggi al galoppo</h2></section>
+  <audio controls preload="none" aria-label="Miraggi al galoppo" src="assets/musica/05.mp3"></audio>
+  <nav><a href="assets/musica/05.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>06 · Atlantide</small><h2>Bollicine ad Atlantide</h2></section>
+  <audio controls preload="none" aria-label="Bollicine ad Atlantide" src="assets/musica/06.mp3"></audio>
+  <nav><a href="assets/musica/06.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>07 · Tempio di giada</small><h2>Il passo di giada</h2></section>
+  <audio controls preload="none" aria-label="Il passo di giada" src="assets/musica/07.mp3"></audio>
+  <nav><a href="assets/musica/07.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>08 · Ghiacciai boreali</small><h2>Pattini d’aurora</h2></section>
+  <audio controls preload="none" aria-label="Pattini d’aurora" src="assets/musica/08.mp3"></audio>
+  <nav><a href="assets/musica/08.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>09 · Canyon dei giganti</small><h2>Corsa nel canyon</h2></section>
+  <audio controls preload="none" aria-label="Corsa nel canyon" src="assets/musica/09.mp3"></audio>
+  <nav><a href="assets/musica/09.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>10 · Castello nel cielo</small><h2>Castello fra le nuvole</h2></section>
+  <audio controls preload="none" aria-label="Castello fra le nuvole" src="assets/musica/10.mp3"></audio>
+  <nav><a href="assets/musica/10.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>11 · Bosco incantato</small><h2>Luci nel sottobosco</h2></section>
+  <audio controls preload="none" aria-label="Luci nel sottobosco" src="assets/musica/11.mp3"></audio>
+  <nav><a href="assets/musica/11.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>12 · Città del tempo</small><h2>Scatto a molla</h2></section>
+  <audio controls preload="none" aria-label="Scatto a molla" src="assets/musica/12.mp3"></audio>
+  <nav><a href="assets/musica/12.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>13 · Baia dei pirati</small><h2>Vento in poppa</h2></section>
+  <audio controls preload="none" aria-label="Vento in poppa" src="assets/musica/13.mp3"></audio>
+  <nav><a href="assets/musica/13.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>14 · Dolcilandia</small><h2>Zucchero frizzante</h2></section>
+  <audio controls preload="none" aria-label="Zucchero frizzante" src="assets/musica/14.mp3"></audio>
+  <nav><a href="assets/musica/14.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>15 · Forgia dei draghi</small><h2>Ali di brace</h2></section>
+  <audio controls preload="none" aria-label="Ali di brace" src="assets/musica/15.mp3"></audio>
+  <nav><a href="assets/musica/15.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>16 · Grotta di cristallo</small><h2>Riflessi di quarzo</h2></section>
+  <audio controls preload="none" aria-label="Riflessi di quarzo" src="assets/musica/16.mp3"></audio>
+  <nav><a href="assets/musica/16.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>17 · Metropoli neon</small><h2>Semafori al neon</h2></section>
+  <audio controls preload="none" aria-label="Semafori al neon" src="assets/musica/17.mp3"></audio>
+  <nav><a href="assets/musica/17.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>18 · Oltre le stelle</small><h2>Salto in orbita</h2></section>
+  <audio controls preload="none" aria-label="Salto in orbita" src="assets/musica/18.mp3"></audio>
+  <nav><a href="assets/musica/18.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>19 · Trono dei fulmini</small><h2>La danza del tuono</h2></section>
+  <audio controls preload="none" aria-label="La danza del tuono" src="assets/musica/19.mp3"></audio>
+  <nav><a href="assets/musica/19.mp3" download>MP3</a></nav>
+</article>
+<article>
+  <canvas width="192" height="156" aria-hidden="true"></canvas>
+  <section><small>20 · Portale infinito</small><h2>Oltre il portale</h2></section>
+  <audio controls preload="none" aria-label="Oltre il portale" src="assets/musica/20.mp3"></audio>
+  <nav><a href="assets/musica/20.mp3" download>MP3</a></nav>
+</article>
+<footer><a href="evoluzioni.html?v=16">Le 40 evoluzioni</a></footer>
+</main>
+<script>
+const tracks=[...document.querySelectorAll('audio')];
+tracks.forEach((audio,i)=>{
+  const row=audio.closest('article'),canvas=row.querySelector('canvas');
+  Pixels.portrait(canvas.getContext('2d'),canvas.width,canvas.height,i*2+1);
+  audio.onplay=()=>{
+    for(const other of tracks)if(other!==audio)other.pause();
+    row.classList.add('active')
+  };
+  audio.onpause=()=>row.classList.remove('active')
+})
+</script>
+</body>
+</html>
