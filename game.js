@@ -109,6 +109,9 @@
       $('route').textContent=(f.stage+1)+'/20  ·  '+f.place+'  ·  '+clock;
       h.s=s
     }
+    if(h.secret!==game.secret){
+      ROOT.classList.toggle('secret',game.secret);h.secret=game.secret
+    }
     const dim=game.morph>.55&&game.morph<Nyd.TRANSFORM-.55;
     if(dim!==h.dim){ROOT.classList.toggle('evolving',dim);h.dim=dim}
     const speed=Math.round(game.speed/initialSpeed*100);
@@ -126,6 +129,15 @@
   function event(type,value){
     View.effect(type,game);
     if(type==='jump')fx(260,840,.2,.08,'triangle');
+    if(type==='route')$('raceStatus').textContent=Nyd.routeNames[value];
+    if(type==='bonus'){
+      $('raceStatus').textContent='Bonus · '+Nyd.routeNames[value];
+      if(value==='spring')fx(190,1220,.29,.085,'triangle');
+      else if(value==='portal')fx(960,190,.48,.06);
+      else if(value==='flight'||value==='wind')fx(270,780,.42,.048);
+      else fx(620,1140,.18,.052)
+    }
+    if(type==='splash')fx(410,180,.09,.04);
     if(type==='rest'){hideNotice();score()}
     if(type==='transform'){
       $('raceStatus').textContent=game.sequence.to===game.rank?'Drago supremo':'Evoluzione in corso';
@@ -178,7 +190,7 @@
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
     const group=game.obstacles.some(ob=>ob.group&&ob.type===game.hit&&!ob.passed&&Math.abs(ob.x-game.pos)<ob.w+22);
-    $('reason').textContent=group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
+    $('reason').textContent=game.secret?'Salta i cristalli della via segreta.':group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){

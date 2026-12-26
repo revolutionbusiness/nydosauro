@@ -225,12 +225,13 @@ test('animazione protetta, conto alla rovescia, ripresa e sosta finale fino a ST
   g.jump();assert.ok(g.air);
   g.reset();assert.equal(g.waiting,false);assert.equal(g.island,0)
 });
-test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo con margine di tempo',t=>{
+test('tutti i livelli sono raggiungibili con un tocco per salto e anticipi diversi',t=>{
   for(const [round,anticipation] of [.33,.38,.42,.46,.51].entries()){
     const levels=new Set([0]),events={},jumped=new Set(),recent=[],seen=new Set();
     const g=new Runner(profile(),(e,arg)=>{
       if(e==='evolve')levels.add(arg);
       if(e==='passed'){
+        if(arg.choice)events.choices=(events.choices||0)+1;
         assert.ok(!recent.includes(arg.type));
         assert.ok(g.form.dangers.includes(arg.type)||g.form.encounter.type===arg.type);
         const key=arg.type+'-'+arg.variant;
@@ -260,7 +261,8 @@ test('tutti i livelli sono raggiungibili saltando una sola volta per ostacolo co
     }
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
-    assert.equal(g.cleared,jumped.size);assert.ok(g.cleared>1500);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
+    assert.equal(g.cleared,events.passed-events.choices);assert.ok(g.cleared>1500);
+    assert.ok(jumped.size<events.passed);assert.equal(events.bonus,120);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
     assert.ok(g.completed);assert.ok(Math.abs(g.time-2400)<.01);
     assert.equal(events.finish,20);assert.ok(g.waiting);
     assert.equal(events.transform,40);assert.equal(events.evolve,39);
@@ -311,7 +313,7 @@ test('dossi e discese seguono la quota del salto e lasciano piane le soste',()=>
     for(const second of [0,1,59,60,61,62,119,120]){
       assert.equal(g.elevation(distanceAt(second,f.stage)),0)
     }
-    const h=g.hills[0],ob=g.obstacles.find(o=>o.x===h.x);
+    const h=g.hills.find(h=>g.obstacles.some(o=>o.x===h.x)),ob=g.obstacles.find(o=>o.x===h.x);
     g.stageTime=ob.arrival-.42;g.pos=distanceAt(g.stageTime,f.stage);g.jump();
     assert.equal(g.altitude(0,g.pos),0);
     assert.ok(g.altitude(.42,h.x)>115);
@@ -319,4 +321,55 @@ test('dossi e discese seguono la quota del salto e lasciano piane le soste',()=>
     assert.ok(g.altitude(JUMP,end)<1e-8)
   }
   assert.ok(dips>20&&climbs>20)
+});
+test('sette interazioni in venti mondi, con e senza le due deviazioni facoltative',()=>{
+  const {paths,routeNames}=require('../core');
+  const played=new Set(),poses=new Set();
+  for(const bypass of [true,false]){
+    for(const f of islands){
+      const activations=[];
+      const g=new Runner(profile(),(e,k)=>{if(e==='bonus')activations.push(k)},seed(1828+f.stage));
+      g.rank=f.stage*2;g.beginCourse();
+      assert.equal(g.routes.length,6);
+      assert.deepEqual(new Set(g.routes.map(z=>z.kind)),new Set(paths[f.stage]));
+      for(let ticks=0;!g.over&&!g.waiting&&ticks<17500;ticks++){
+        const ob=g.obstacles.find(o=>!o.passed);
+        if(ob&&!g.air&&!g.deckHeight()&&ob.at-g.time<=.41&&!(bypass&&ob.choice))g.jump();
+        g.step(tick);
+        if(g.secret){
+          assert.ok(!bypass);poses.add('secret')
+        }
+        if(g.deckHeight()){
+          assert.ok(!bypass);poses.add('deck')
+        }
+        if(g.jumpKind){
+          poses.add(g.jumpKind);
+          if(g.jumpKind==='moon')assert.ok(g.duration>JUMP);
+          if(g.jumpKind==='flight')assert.ok(g.level>=20&&g.duration>2.4)
+        }
+        // Flight includes a 62-unit launch ramp, 215 of lift and 12 of wing motion.
+        const limit=g.jumpKind==='flight'?62+215+12:265;
+        assert.ok(g.y+g.deckHeight()<=limit,'salto fuori scala '+f.place);
+        if(g.sequence)assert.ok(!g.route&&!g.secret&&!g.deckHeight())
+      }
+      assert.ok(g.waiting&&!g.over,f.place);
+      const expected=g.routes.filter(z=>!bypass||!['portal','high'].includes(z.kind));
+      assert.deepEqual(activations,expected.map(z=>z.kind));
+      for(const kind of activations)played.add(kind);
+      assert.equal(g.gained,120);assert.equal(g.meters,Math.floor(distanceAt(120,f.stage)/36))
+    }
+  }
+  assert.deepEqual(played,new Set(Object.keys(routeNames)));
+  for(const k of ['water','skip','flight','moon','secret','deck','spring','wind'])assert.ok(poses.has(k),k)
+});
+test('la via segreta resta giocabile e una sconfitta azzera le interazioni',()=>{
+  const g=new Runner(profile(),()=>{},seed(3041));
+  g.rank=4;g.beginCourse();
+  const gate=g.routes.find(z=>z.kind==='portal');
+  travel(g,Math.ceil((gate.at+.1)*120)/120);
+  assert.ok(g.secret);
+  for(let i=0;i<330&&!g.over;i++)g.step(tick);
+  assert.ok(g.over&&g.secret);
+  g.reset();assert.ok(!g.route&&!g.secret&&!g.deckHeight()&&!g.jumpKind&&g.rank===0);
+  assert.equal(g.save.best.level,4)
 });

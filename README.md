@@ -22,9 +22,25 @@ A parità di scenario e di secondo, la velocità è aumentata del 50% rispetto a
 
 La prima collisione conclude la partita. La partita successiva ricomincia dal primo livello con zero metri e zero esperienza. Sul titolo vedi la distanza migliore e la forma raggiunta in quella corsa. Record, ultima corsa e preferenza audio rimangono nel browser del dispositivo. Se cancelli i dati del sito, perdi anche il record.
 
+## Sette modi di saltare
+
+[Guarda le sette interazioni in 42 secondi](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=15)
+
+Ogni scenario combina due interazioni e offre sei occasioni per provarle. Quando appare il suggerimento, salta mentre il cursore passa sul verde. Il comando resta un singolo tocco o clic. Sulla via alta e presso i portali puoi anche proseguire a terra.
+
+| Interazione | Come funziona | Scenari |
+| --- | --- | --- |
+| Salti sull’acqua | Salta gli ostacoli a tempo. Ogni atterraggio sull’acqua dà un piccolo rimbalzo. | 1, 5, 6, 13 |
+| Fungo elastico | Salta il primo ostacolo e atterra sul cappello viola. La spinta ti porta oltre il successivo. | 1, 4, 7, 11, 14 |
+| Corrente ascensionale | Salta tra le frecce gialle per farti sollevare sopra due pericoli. | 2, 5, 8, 9, 15, 19 |
+| Via alta | Raggiungi la piattaforma per correre sopra gli ostacoli. Il drago scende da solo alla fine. | 2, 4, 7, 9, 10, 12, 17 |
+| Gravità lunare | Nei tratti stellati il salto dura più a lungo. Aspetta la discesa prima di saltare ancora. | 3, 8, 14, 16, 18 |
+| Portale segreto | Attraversa l’anello in salto e supera tre cristalli nella via stellata. Rientri automaticamente. | 3, 6, 10, 12, 16, 18, 20 |
+| Volo libero | Stacca sulla rampa per aprire le ali e planare sopra tre ostacoli. | 11, 13, 15, 17, 19, 20 |
+
 ## Terreno e pericoli
 
-Il percorso alterna tratti piani, dossi e avvallamenti. Il drago segue da solo il terreno. Quando salta, la traiettoria tiene conto della quota di stacco e di arrivo. La durata del salto rimane costante. I ponti e le trappole speciali sono in piano.
+Il percorso alterna tratti piani, dossi e avvallamenti. Il drago segue da solo il terreno. Quando salta, la traiettoria tiene conto della quota di stacco e di arrivo. Fuori dai tratti speciali, la durata del salto rimane costante. I ponti e le trappole speciali sono in piano.
 
 Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce scure segnalano il pericolo in arrivo. Guarda il movimento dell’ostacolo per decidere quando saltare. Dopo la trasformazione gli eventi diventano più frequenti.
 
@@ -58,7 +74,7 @@ Ogni mondo ha cinque famiglie di ostacoli e un evento speciale. Le due frecce sc
 
 ## Grafica
 
-I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che scorrono a velocità diverse. La stessa grafica è disponibile aprendo il gioco direttamente dal PC, senza connessione. Ogni mondo ha una gamma di colori pastello per cielo, paesaggio e terreno. Le scaglie del drago passano gradualmente dal verde menta al pervinca. I contorni blu scuro aiutano a distinguere il drago e gli ostacoli dallo sfondo.
+I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che scorrono a velocità diverse. La stessa grafica è disponibile aprendo il gioco direttamente dal PC, senza connessione. Ogni mondo ha una gamma di colori accesi per cielo, paesaggio e terreno. Le scaglie del drago passano dal verde brillante al turchese e al blu. I contorni blu scuro aiutano a distinguere il drago e gli ostacoli dallo sfondo.
 
 [Guarda le 40 forme nei loro scenari](evoluzioni.jpg) · [Guarda i 100 ostacoli](ostacoli.jpg)
 
@@ -66,7 +82,7 @@ I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che sco
 
 Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali. I video sono anteprime separate e non vengono scaricati durante il gioco.
 
-Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
+Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. I test simulano anche le sette interazioni e il percorso alternativo a terra. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
 
 ## Crediti
 

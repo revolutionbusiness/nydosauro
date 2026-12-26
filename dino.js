@@ -88,15 +88,15 @@ const Art = (() => {
       });
     },1+f.age*.45);
   }
-  function backWing(f,t,air){
+  function backWing(f,t,air,flying){
     const n=f.n;
     if(n<21)return;
-    const flap=(air?.14:.05)*Math.sin(t*7);
+    const flap=(flying?.34:air?.14:.05)*Math.sin(t*7);
     const brass=gradient(-92,-12,'#fff2b0','#d29950','#7f532a');
     const ice=gradient(-104,-11,'#ffffff','#96c0cd','#496578');
     const amount=.7*sprout(f,21)+.17*sprout(f,22)+.08*sprout(f,24)+.05*sprout(f,30);
     if(amount<.001)return;
-    at(-27,-50,amount,flap+.02,()=>{
+    at(-27,-50,amount*(flying?1.09:1),flap+.02,()=>{
       if(n>=36){
         // The second wing projects distinctly below the main membrane.
         pivot(-16,-23,sprout(f,36),()=>{
@@ -416,7 +416,7 @@ const Art = (() => {
       c.save();c.translate(14*a,-58);c.rotate(running?Math.sin(phase*2)*.027:breath*.033);c.translate(0,58);
       head(f,lvl,t,leap,hurt);
       c.restore();
-      backWing(f,t,leap);
+      backWing(f,t,leap,state==='flight');
       plate(f,lvl);c.restore();
       if(!leap&&!hurt)foot(f,-13-a*7+sway*15,-Math.max(0,Math.cos(phase))*Number(running)*12,-sway*.32,false);
       if(lvl===39){shine(-43,-91,6+breath*3);shine(50,-28,6-breath*3)}

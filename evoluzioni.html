@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf6">
 <title>Le 40 evoluzioni · Nydosauro</title>
-<link rel="icon" type="image/png" href="assets/icona.png?v=14">
+<link rel="icon" type="image/png" href="assets/icona.png?v=15">
 <style>
 @font-face{font-family:Jersey;src:url('assets/Jersey10.woff2') format('woff2');font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overscroll-behavior:none}
-body{font:400 18px/1 Jersey,monospace;background:#fffdf6;color:#30405a}
+body{font:400 18px/1 Jersey,monospace;background:#fffdf6;color:#142354;text-shadow:1px 1px #fff,-1px -1px #fff}
 main{width:100%;height:100%;min-height:475px;display:grid;grid-template-rows:auto auto 1fr auto;position:relative;overflow:hidden;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center;isolation:isolate;user-select:none;gap:12px}
 #scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1024px);margin:auto}
 header{height:46px}
-header span,h1{font-weight:400;letter-spacing:.015em;text-shadow:0 .06em #abc9d1}
+header span,h1{font-weight:400;letter-spacing:.015em;text-shadow:0 .06em #fff7cf,2px 0 #fff7cf,-2px 0 #fff7cf}
 header span{font-size:clamp(28px,6.6vw,42px)}
 button,a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#30405a;font:inherit;background:#fffdf6;padding:8px 18px;min-height:46px;min-width:46px;border:2px solid #30405a;box-shadow:0 3px 0 #abc9d1;cursor:pointer;touch-action:manipulation;white-space:nowrap;gap:6px}
 button:active,a:active{transform:translateY(2px)}
 button:disabled{opacity:.42;cursor:default}
-a{background:#30405a;color:white;font-size:1.28em}
+a{background:#ec3c22;color:white;text-shadow:none;font-size:1.28em}
 h1{font-size:clamp(39px,7vmin,80px);margin:7px 0 0}
-#stage,#xp{font-size:clamp(19px,3vmin,30px);color:#435872}
+#stage,#xp{font-size:clamp(19px,3vmin,30px);color:#182555}
 #stage{letter-spacing:.06em;text-transform:uppercase;margin-top:1.6vh}
 #figure{position:relative;margin:0 auto;width:min(100%,1000px);min-height:100px;touch-action:pan-y}
 canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -48,15 +48,15 @@ h1{font-size:29px}#stage{margin-top:5px;font-size:14px}
 .tools button{min-height:36px;font-size:14px;padding:6px 10px}
 }
 </style>
-<script src="core.js?v=14"></script>
-<script src="dino.js?v=14"></script>
-<script src="pixels.js?v=14"></script>
-<script src="landscape.js?v=14"></script>
+<script src="core.js?v=15"></script>
+<script src="dino.js?v=15"></script>
+<script src="pixels.js?v=15"></script>
+<script src="landscape.js?v=15"></script>
 </head>
 <body>
 <main>
 <canvas id="scene" aria-hidden="true"></canvas>
-<header><span>NYDOSAURO</span><a href="./index.html?v=14">▶ GIOCA</a></header>
+<header><span>NYDOSAURO</span><a href="./index.html?v=15">▶ GIOCA</a></header>
 <div id="name" aria-live="polite"><div id="stage"></div><h1></h1></div>
 <div id="figure"><canvas id="preview" aria-label="Anteprima animata del dinosauro"></canvas></div>
 <footer>

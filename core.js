@@ -228,6 +228,37 @@ const Nyd = (() => {
       ob.h=Math.max(ob.h,part.h)
     }
   }
+  // Pair the interactive stretches with each world's terrain. Flight starts
+  // only after level 21, when the dragon has wings of its own.
+  const paths=[
+    ['water','spring'],['wind','high'],['moon','portal'],['spring','high'],
+    ['wind','water'],['water','portal'],['high','spring'],['wind','moon'],
+    ['high','wind'],['portal','high'],['spring','flight'],['high','portal'],
+    ['water','flight'],['spring','moon'],['flight','wind'],['portal','moon'],
+    ['high','flight'],['moon','portal'],['wind','flight'],['portal','flight']
+  ];
+  const routeNames={water:'Salti sull’acqua',spring:'Fungo elastico',wind:'Corrente ascensionale',
+    high:'Via alta',moon:'Gravità lunare',flight:'Volo libero',portal:'Portale segreto'};
+  const span={water:3,spring:2,wind:2,high:3,moon:3,flight:3,portal:4};
+  function planRoutes(stage,arrivals){
+    const routes=[];
+    // Use existing jump positions, so no additional input or fixed gap is
+    // introduced. Reserve space on both sides of each interlude.
+    for(const [i,target] of [9,26,43,70,87,104].entries()){
+      const kind=paths[stage][i%2];
+      const first=arrivals.findIndex(t=>t>=target);
+      if(first===-1)continue;
+      const times=arrivals.slice(first,first+span[kind]);
+      const at=times[0],last=times.at(-1),end=last+.47;
+      routes.push({kind,first,times,at,last,end,taken:false,entry:at-.78,
+        pad:at+.32,deck:182,from:distanceAt(at-.78,stage),
+        to:distanceAt(end,stage),x:distanceAt(at,stage),
+        padX:distanceAt(at+.32,stage),lip:distanceAt(at+.04,stage),
+        edge:distanceAt(last+.13,stage)})
+    }
+    return routes
+  }
+  const ramp=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
   const clean = v => Number.isSafeInteger(v) && v >= 0 ? Math.min(v,1e9) : 0;
   function profile(data={}) {
     const score = o=>({m:clean(o?.m), level:Math.min(clean(o?.level),forms.length-1)});
@@ -259,17 +290,56 @@ const Nyd = (() => {
         recent:[],variations:{},over:false,hit:'',newRecord:false});
       this.beginCourse();
     }
+    get secret(){
+      const z=this.route;
+      return z?.kind==='portal'&&z.taken&&this.stageTime<z.end
+    }
+    deckHeight(t=this.stageTime){
+      const z=this.route;
+      if(z?.kind!=='high'||!z.taken||t<z.at||t>=z.end)return 0;
+      return z.deck*ramp((z.end-t)/.34)
+    }
+    useRoute(zone){
+      if(zone.taken)return;
+      zone.taken=true;
+      this.report('bonus',zone.kind)
+    }
+    launch(kind,duration,apex){
+      this.jumpKind=kind;this.duration=duration;this.apex=apex;
+      this.takeoff=this.elevation(this.pos);
+      this.landing=this.elevation(this.courseStart+distanceAt(this.stageTime+duration,this.island));
+      this.air=.00001;
+      this.queued=0
+    }
     jump(){
       if(this.over||this.waiting||this.sequence)return;
-      if(this.air>0) {
-        // Only a tap in the last few frames before landing can queue another take-off.
-        if(this.air>JUMP-.145) this.queued=.16;
-        return;
+      if(this.air>0){
+        if(this.air>this.duration-.145)this.queued=.16;
+        return
       }
-      this.takeoff=this.elevation(this.pos);
-      this.landing=this.elevation(this.courseStart+distanceAt(this.stageTime+JUMP,this.island));
-      this.air=.00001;
-      this.report('jump');
+      const z=this.route,t=this.stageTime;
+      let kind='',duration=JUMP,apex=APEX;
+      if(z&&t>=z.entry&&t<z.last){
+        const index=z.times.findIndex(at=>at>t);
+        const first=index===0&&t<z.at-.09;
+        if(first&&(z.kind==='wind'||z.kind==='flight')){
+          kind=z.kind;duration=z.last+.37-t;apex=kind==='wind'?236:215;
+          this.useRoute(z)
+        }else if(first&&z.kind==='high'){
+          kind='high';apex=237
+        }else if(z.kind==='moon'||z.kind==='water'){
+          kind=z.kind;
+          const untilNext=(this.stream.arrivals[z.first+index+1]??z.last+1.6)-z.times[index];
+          if(kind==='moon'){
+            duration=Math.min(1.34,untilNext-.09);apex=214
+          }else{
+            duration=.78;apex=165
+          }
+          this.useRoute(z)
+        }
+      }
+      this.launch(kind,duration,apex);
+      this.report('jump')
     }
     beginCourse(){
       this.courseStage=this.form.stage;
@@ -285,6 +355,9 @@ const Nyd = (() => {
       this.nextHill=3;
       const arrivals=endless?[]:schedule(stage,this.random);
       const endlessAt=endless?DURATION+CLEAR+1.35+this.random()*.21:null;
+      this.routes=planRoutes(stage,arrivals);
+      this.route=null;this.routeIndex=0;
+      this.jumpKind='';this.duration=JUMP;this.apex=APEX;
       this.stream={stage,start,epoch,arrivals,endlessAt,cursor:0,specialAt:2+Math.floor(this.random()*3),
         groupIn:2+Math.floor(this.random()*2),pairs:0,gap:rhythm(stage,this.random)};
       this.next=start+distanceAt(arrivals[0]??endlessAt,stage)
@@ -293,6 +366,14 @@ const Nyd = (() => {
     // obstacle variations to choose it without changing the course's rhythm.
     placeHill(ob,index){
       const t=ob.arrival;
+      if(ob.zone){
+        if(ob.zone.kind==='flight'&&t===ob.zone.at){
+          const speed=velocity(t,this.island);
+          this.hills.push({x:ob.x-.39*speed,radius:.4*speed,lift:62})
+        }
+        return
+      }
+      if(this.routes.some(z=>z.at>t&&z.at-t<1.78))return;
       if(ob.special||!ob.h||t<5||Math.abs(t-MIDPOINT)<4||Math.abs(t-DURATION)<4||
           index<this.nextHill)return;
       const speed=velocity(t,this.island);
@@ -316,15 +397,28 @@ const Nyd = (() => {
     // The apex, airtime and one-tap input stay consistent on both slopes.
     altitude(air,x){
       if(!air)return 0;
-      return Math.max(0,height(air)+this.takeoff+(this.landing-this.takeoff)*air/JUMP-this.elevation(x))
+      const u=Math.min(1,air/this.duration);
+      const kind=this.jumpKind;
+      let y=this.apex*4*u*(1-u);
+      if(kind==='flight'||kind==='wind'){
+        const lift=ramp(air/.45),glide=ramp((this.duration-air)/.46);
+        y=this.apex*lift*glide;
+        if(kind==='flight')y+=lift*glide*12*Math.sin(air*6)
+      }
+      if(kind==='high')y-=this.deckHeight();
+      return Math.max(0,y+this.takeoff+(this.landing-this.takeoff)*u-this.elevation(x))
     }
     spawn(){
       if(this.hills.length&&this.hills[0].x<this.pos-3000)this.hills.shift();
       while(this.next<this.pos+5000){
         const stream=this.stream,{stage,epoch,start,cursor,arrivals}=stream;
         const arrival=arrivals[cursor]??stream.endlessAt,f=islands[stage];
+        const zone=this.routes.find(z=>cursor>=z.first&&cursor<z.first+z.times.length);
+        const choice=zone?.first===cursor&&(zone.kind==='high'||zone.kind==='portal');
+        // Keep special attacks and collapsing bridges outside the bonus stretches.
+        if(zone&&cursor===stream.specialAt)stream.specialAt=zone.first+zone.times.length;
         const special=cursor===stream.specialAt;
-        const available=f.dangers.filter(key=>!this.recent.includes(key));
+        const available=f.dangers.filter(key=>!this.recent.includes(key)&&(!zone||key!=='bridge'));
         const type=special?f.encounter.type:available[Math.floor(this.random()*available.length)];
         if(special){
           const late=arrival>MIDPOINT;
@@ -337,9 +431,9 @@ const Nyd = (() => {
         const sx=.86+.085*(variant%4),sy=.86+.08*((variant>>2)%4);
         const w=special?f.encounter.w:sizes[type][0]*sx;
         const h=special?f.encounter.h:sizes[type][1]*sy;
-        const ob={x:this.next,type,w,h,sx,sy,special,variant,stage,arrival,at:epoch+arrival,
+        const ob={x:this.next,type,w,h,sx,sy,special,variant,stage,zone,choice,arrival,at:epoch+arrival,
           passed:false,seed:this.random()*6};
-        if(!special&&h&&cursor>=stream.groupIn){
+        if(!special&&!choice&&zone?.kind!=='portal'&&h&&cursor>=stream.groupIn){
           const triple=arrival>=10&&(stream.pairs>=3||this.random()<.28+stage*.012);
           cluster(ob,triple?3:2,velocity(arrival,stage),this.random);
           stream.pairs=triple?0:stream.pairs+1;
@@ -450,14 +544,35 @@ const Nyd = (() => {
       this.queued=Math.max(0,this.queued-dt);
       if(!this.air)return;
       this.air+=dt;
-      if(this.air>=JUMP){
-        this.air=0;this.report('land');
-        if(this.queued>0){
-          this.queued=0;
-          this.jump()
+      const z=this.route,t=this.stageTime;
+      this.y=this.altitude(this.air,this.pos);
+      if(z&&!z.taken&&t>=z.at&&t<z.at+dt+.00001){
+        if(z.kind==='portal'&&this.y>=112)this.useRoute(z);
+        if(z.kind==='high'&&this.y>=z.deck){
+          this.useRoute(z);
+          this.y-=z.deck
         }
       }
-      this.y=this.altitude(this.air,this.pos)
+      const onDeck=this.jumpKind==='high'&&z?.taken&&this.air>this.duration/2&&this.y<=0;
+      const bounce=!this.sequence&&z?.kind==='spring'&&!z.taken&&Math.abs(t-z.pad)<.17
+        &&this.air>this.duration/2&&this.y<=67;
+      if(this.air<this.duration&&!onDeck&&!bounce)return;
+      const kind=this.jumpKind;
+      const contact=this.y;
+      this.air=this.y=0;this.jumpKind='';
+      this.report('land');
+      if(bounce){
+        this.launch('spring',z.last+.36-t,225);
+        this.takeoff=this.y=contact;
+        z.bounceAt=t;
+        this.useRoute(z)
+      }else if(this.queued>0){
+        this.queued=0;
+        this.jump()
+      }else if(kind==='water'&&!this.sequence){
+        this.launch('skip',.145,24);
+        this.report('splash')
+      }
     }
     step(dt) {
       if(this.over||this.waiting)return;
@@ -470,6 +585,13 @@ const Nyd = (() => {
       this.stageTime+=dt;
       this.speed=velocity(this.stageTime,this.island);
       this.pos=this.courseStart+distanceAt(this.stageTime,this.island);
+      if(this.route&&this.stageTime>this.route.end+1.6){
+        this.route=null;this.routeIndex++
+      }
+      const nextRoute=this.routes[this.routeIndex];
+      if(!this.route&&nextRoute&&this.stageTime>=nextRoute.at-2.25){
+        this.route=nextRoute;this.report('route',nextRoute.kind)
+      }
       if(reached)this.queued=0;
       this.moveJump(dt);
       this.spawn();
@@ -483,21 +605,21 @@ const Nyd = (() => {
           dx=active.x;w=active.w*active.scale;h=(active.h+active.y)*active.scale
         }
         const edge=h?w+21:w-11;
-        const feet=this.y+this.elevation(this.pos);
+        const feet=this.y+this.deckHeight()+this.elevation(this.pos);
         const touched=ob.group
           ?ob.group.some(p=>Math.abs(dx+p.offset)<p.w+21&&feet<=this.elevation(ob.x+p.offset)+p.h-5)
           :Math.abs(dx)<edge&&feet<=this.elevation(ob.x)+(h?h-5:0);
-        if(touched){
+        if(touched&&!ob.choice){
           this.collide(ob);
           break;
         }else if(dx < -edge){
-          ob.passed=true; this.cleared++;
+          ob.passed=true;if(!ob.choice)this.cleared++;
           this.report('passed',ob);
         }
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
     }
   }
-  return {forms,DURATION,MIDPOINT,TRANSFORM,COUNTDOWN,COAST,CLEAR,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
+  return {forms,paths,routeNames,DURATION,MIDPOINT,TRANSFORM,COUNTDOWN,COAST,CLEAR,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
 })();
 if(typeof module!=='undefined') module.exports=Nyd;

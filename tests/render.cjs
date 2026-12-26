@@ -13,7 +13,7 @@ async function setup(w,h,dpr=1){
   world.clientWidth=w;world.clientHeight=h;
   const document={getElementById:()=>world,createElement:()=>createCanvas(1,1)};
   const context=vm.createContext({Nyd,document,window:{devicePixelRatio:dpr},Path2D,matchMedia:()=>({matches:false})});
-  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','pixels.js','landscape.js','render.js']){
+  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','pixels.js','landscape.js','routes.js','render.js']){
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file})
   }
   const view=vm.runInContext('View',context);
@@ -85,14 +85,16 @@ test('20 scenari visibili, distinti e in movimento senza Image o rete',async()=>
       ctx.scale(scale,scale);
       Landscape.sky(ctx,f.stage,w/scale,base/scale,distance,0);
       const data=ctx.getImageData(0,0,w,base-3).data;
-      let visible=0,hash=1,pastel=0;
+      let visible=0,hash=1,vivid=0;
       for(let j=0;j<data.length;j+=4){
         const r=data[j],g=data[j+1],b=data[j+2];
-        if(Math.min(r,g,b)>150&&Math.max(r,g,b)-Math.min(r,g,b)>16)pastel++;
-        if(r<214)visible++;
-        hash=(Math.imul(hash,31)+r)|0;
+        if(Math.max(r,g,b)-Math.min(r,g,b)>68)vivid++;
+        // Count horizontal detail relative to each scanline, even in a red sunset.
+        const first=j-j%(w*4);
+        if(Math.abs(r-data[first])+Math.abs(g-data[first+1])+Math.abs(b-data[first+2])>30)visible++;
+        hash=(Math.imul(hash,31)+r+g*256+b*65536)|0;
       }
-      assert.ok(pastel>w*base*.1,f.place+' palette mancante');
+      assert.ok(vivid>w*base*.20,f.place+' palette mancante');
       assert.ok(visible>w*base*.018,f.place+' sfondo assente');
       return hash
     }
@@ -105,7 +107,7 @@ test('20 scenari visibili, distinti e in movimento senza Image o rete',async()=>
   }
 });
 
-test('40 forme e 100 ostacoli hanno colori pastello e contorni scuri',async()=>{
+test('40 forme e 100 ostacoli hanno colori accesi e contorni scuri',async()=>{
   const {Pixels}=await setup(360,780);
   const c=createCanvas(384,304).getContext('2d');
   function silhouette(name){
@@ -190,5 +192,26 @@ test('nessun ostacolo o avviso durante la sosta e la ripresa in ogni mondo',asyn
     game.stageTime=62;game.go=0;
     game.obstacles=[ob];const active=frame();
     game.obstacles=[];assert.ok(!active.equals(frame()))
+  }
+});
+
+test('tutte le interazioni e il mondo segreto vengono ridisegnati senza scie',async()=>{
+  for(const [w,h] of [[360,740],[760,360]]){
+    const {game,view,leftovers}=await setup(w,h);
+    const seen=new Set();
+    for(const stage of [0,1,2,14]){
+      game.reset();game.rank=stage*2;game.beginCourse();
+      for(let i=0;i<4600;i++){
+        const ob=game.obstacles.find(o=>!o.passed);
+        if(!game.air&&!game.deckHeight()&&ob&&ob.at-game.time<=.42)game.jump();
+        game.step(1/120);
+        const z=game.route;
+        if(!z||seen.has(z.kind)||game.stageTime<z.at+(z.kind==='spring'?.38:.13))continue;
+        assert.ok(z.taken,z.kind);
+        view.draw(game,game.save,'run',0,0,.01);
+        assert.equal(leftovers(),0,z.kind);seen.add(z.kind)
+      }
+    }
+    assert.equal(seen.size,7)
   }
 });

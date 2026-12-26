@@ -1,30 +1,30 @@
 /* Lightweight pixel landscapes. Three scrolling planes drawn without image downloads. */
 const Landscape=(()=>{
   const W=720,H=156;
-  const paper='#fffdf6',snow='#fffef9';
+  const paper='#fffefa',snow='#fffef9';
   // Sky, distant haze, ridges, rock, midground, shade, detail, sun, soil and turf.
   // Keep the landscape lighter than the sprites even in the nocturnal worlds.
   const themes=[
-    'd9f4fc d5f0ec bde5dc a6d6c6 8ac6bc 7ab5ac 66a899 ffdb99 f9e4c3 8ecf9e',
-    'ffeadf ffddcb f6cbbb e7b1ac d49e9e be8f99 a07d8d ffac91 f7dbcb e8a077',
-    'dbdefa ece3ff d9d2f3 c5c0e8 b6b1de 9c9ad0 888db8 fff4ca e9e1fa aaa9ea',
-    'ffedf2 ffe1ea f2d5e0 eac1d7 e2abc3 c78da7 af839f ffc39c ffe3d2 f2aec4',
-    'ffeecb ffdfb8 f9d4a9 ecbf8b e6b589 cd9e80 ad8982 ffbe76 f8dbaf ebb577',
-    'cbf2f7 c0eae8 aedce9 96c9dd 83b9d1 76a6bb 638fae fff2b0 d4ece2 80cbbd',
-    'e5f6df d8efd6 c7e7c4 add8b8 94c7a8 80b197 659883 ffda97 f3dfbd 91c587',
-    'e2f5fc d6ecf9 c7e2f4 aed7f2 99c6df 84afcd 789fc1 ffe7cc e1f4fb 94d4ed',
-    'ffe6d4 ffdbbd f6c8ae edb597 de9f89 c68c7d b67c71 ffb477 f9dac1 dd9b79',
-    'def1ff dee5f7 d6ddf1 c6cbe2 b2bbd8 9fa7c9 8f93b8 ffd498 e0e4f1 b5c4db',
-    'dce6ef d8ece6 c5e3d6 b4d5ca 99c4b6 84b3a5 6f9c99 fff1be e6dfd0 a4c9a1',
-    'ffefd9 f4e2ca e8d6c3 dec4a9 caae95 b69a87 99877f ffd193 f0e1cd d5ad86',
-    'dceefb cce8f4 c1ddea b1cddc a2bcd1 8fabc2 8294a6 ffd6a4 fde5be 94c6c7',
-    'ffecf6 ffdaea f4d3ed eabddd e9aace ce91b5 bb81a5 ffca9b fde1f1 eca6ca',
-    'ecdce7 f7d5d3 efc7c3 dfaeae c594a1 b18697 97718a ffd1ad f9d8c8 e28c82',
-    'dcdef9 eddcfb dcc9f4 c5b6eb b2a8e1 9899cf 9082c5 e8fff8 e9e2f5 b4abe8',
-    'f4e3fb f2d7ee dfcbec c7b7dd b3a5db a095c4 8d86b5 ffbcba e3dff7 87c9de',
-    'cfdaf5 d8ddff c5ceef b0bae3 9ba6d9 8697cd 7d86b6 fff0cd dcdff7 b7b6e2',
-    'd3e2ef e0e7f2 cad7e7 b1c2d7 9fb2ca 8ca3be 788dab fff3b9 dce7f3 abc5d9',
-    'e8ddfb fbe4fa ead4f5 cfbeed c0afe6 b39bd2 9485c5 fff4cc f8e1e9 c2a5e5'
+    '57caff 99e7ff 79dcea 5dcfb4 48bd92 2dae85 19866e ffe24d ffc264 68df35',
+    'ff9a54 ffc579 f99d67 ef7354 d65254 bb465d 973554 ffe34b f79c49 ff612e',
+    '6370ed 9896ff 9082ee 8272e0 6554c2 524ab2 433897 fff07e b39af8 54e4e6',
+    'ffabcd ffd1e8 ff9acc f970ad ed5694 b84484 953873 ffe153 ffb779 ff669e',
+    '5bd7ff a4ecf1 ffd669 ffc14b f3a13e d97b37 b05933 fff055 ffc953 f39d2a',
+    '33cff1 8aedf9 52daf0 37bada 289ecd 1e83ba 17679d fff268 f9bd69 1ed3b2',
+    '67dcfa 9debcc 72d798 50c975 2db666 199a63 13805e ffd435 eda85d 70dc32',
+    '55bdff b3f4ff 8ce0ff 61c9f9 4dabee 418add 296abb ffe07b a7e7ff 39c3fa',
+    'ffa35d ffcc84 ffa253 f48544 dc633b be4836 9c3538 ffe435 ffaa52 e95e2e',
+    '55b4ff acddff 93cbfc 88b5f7 7898dc 647acd 4c5caa ffe04d b9c6ed 69d849',
+    '459ccc 78ddcc 5ac99b 31b98e 24a477 167c6c 115c5b fff59b f3ac61 5bd844',
+    'ffc66c ffd890 ffb95e f29449 d2703a b15a39 8d4130 fff473 f7b463 ff8025',
+    '39c1ff 82ebff 67d9f9 51bceb 349ede 248ac4 1b70ac ffdd3a ffcd68 24d2a9',
+    'ff89ce ffc6ec ff9cd7 f67abe e250a8 ca3990 ac207e ffe744 ffc1c9 59deee',
+    'e65f76 ff9c71 f58163 e35354 c03956 9e2950 80204d ffd042 e9864b f84428',
+    '7065dc c496ff ad7df1 975ddd 8243c9 6835b8 55299a 72fff6 ce8eef 49dff1',
+    'a879fd d694ff bc73fd 915cf3 6f4bd3 5a3ebc 49339e ff8cb9 a892ee 06e1f3',
+    '465edd 827cf9 726ce9 6553d2 5544c3 4233a7 372890 ffe562 9286e7 84eeff',
+    '5998eb 92caff 78b8f5 6599e3 517acc 4261b4 304594 ffea44 8dc0f9 ffe951',
+    '8c67ea d592ff c56cef a750df 8541ce 6c28af 511c96 fff067 f396e8 51e2f5'
   ].map(row=>{
     const [sky,fog,far,stone,mid,dark,line,sun,soil,turf]=row.split(' ').map(s=>'#'+s);
     return {sky,fog,far,stone,mid,dark,line,sun,soil,turf}
@@ -85,7 +85,7 @@ const Landscape=(()=>{
     const horizon=130;
     r(0,horizon,W,1,mid);
     if(sea){
-      r(0,131,W,12,stage===1?fog:stage===3?'#cbe8ee':'#c2e6ef');
+      r(0,131,W,12,stage===1?'#ff8141':stage===3?'#5ad6fa':'#27c3f6');
       for(let j=0;j<200;j++)r(random(W),131+random(15),random(17)+2,1,j%3?paper:stone)
     }else{
       for(let j=0;j<210;j++){
@@ -110,7 +110,7 @@ const Landscape=(()=>{
         for(let k=0;k<3;k++){
           for(let j=0;j<13-k*2;j++){
             const l=j/(13-k*2),off=4*Math.sin(l*Math.PI)-l*(k*6-4);
-            r(a+j*m,y-s-off,2,2+((j+k)%3===1?2:0),k===2?'#a3d8aa':'#7cb69a')
+            r(a+j*m,y-s-off,2,2+((j+k)%3===1?2:0),k===2?'#8be551':'#36b553')
           }
         }
       }
@@ -123,7 +123,7 @@ const Landscape=(()=>{
       for(let k=0;k<8;k++){
         const u=random(2*a)-a,v=Math.round(Math.abs(u)*.4)+random(7);
         disk(x+u,y-s+v,11,7,sakura?mid:dark);
-        disk(x+u-2,y-s+v-3,10,6,sakura?'#ffc9da':mid)
+        disk(x+u-2,y-s+v-3,10,6,sakura?'#ff93c2':mid)
       }
       for(let k=0;k<29;k++)r(x+random(a*2)-a,y-s+random(14)-4,2,1,k%2?stone:snow)
     }
@@ -187,7 +187,7 @@ const Landscape=(()=>{
           for(let j=0;j<h;j++){
             const w=10+Math.floor(j*1.1+3*Math.sin(j/9))+random(2);
             r(x-w,y-h+j,w*2,1,mid);r(x-w,y-h+j,w+9,1,stone);
-            if(j<.74*h)r(x-4+Math.floor(Math.sin(j*.28)*2)-Math.floor(j/3),y-h+j,5,1,'#ffd59b');
+            if(j<.74*h)r(x-4+Math.floor(Math.sin(j*.28)*2)-Math.floor(j/3),y-h+j,5,1,'#ffea41');
             if(j>15)r(x+6+Math.floor(j*.64),y-h+j,3,1,dark)
           }
           r(x-12,y-h-1,24,3,dark);
@@ -368,7 +368,7 @@ const Landscape=(()=>{
     for(let x=-((shift%len+len)%len);x<w;x+=len)c.drawImage(tile,x,y,len,tile.height*unit)
   }
   const nights=new Set([2,10,14,15,17,18,19]);
-  function sky(c,i,w,floor,pos,t){
+  function sky(c,i,w,floor,pos,t,pad=0){
     const {mountains,scene}=get(i);
     const {sky:skyColor,far,stone,line,sun}=themes[i];
     const unit=Math.min(w/202,floor/154,4);
@@ -376,7 +376,12 @@ const Landscape=(()=>{
     const night=nights.has(i);
     const y=floor-H*unit;
     c.save();c.imageSmoothingEnabled=false;
-    c.fillStyle=skyColor;c.fillRect(0,0,w,floor+92);
+    c.fillStyle=skyColor;c.fillRect(0,-pad,w,floor+92+pad);
+    for(let j=0;j<7;j++){
+      c.globalAlpha=night?.037:.07;c.fillStyle=paper;
+      c.fillRect(0,Math.floor(floor*(.145+.11*j)),w,floor)
+    }
+    c.globalAlpha=1;
     const center=view*.5;
     const anchor=(116-center)*unit;
     // The sun and clouds use their own speeds and do not tile with the mountains.
@@ -414,7 +419,9 @@ const Landscape=(()=>{
       }
     }
     c.restore();
+    c.globalAlpha=.79;
     repeat(c,mountains,anchor+pos*.043,y,unit,w);
+    c.globalAlpha=.88;
     repeat(c,scene,anchor+pos*.122,y,unit,w);
     c.restore()
   }
@@ -452,15 +459,15 @@ const Landscape=(()=>{
       }
     }
     edge.lineTo(w+2,y);edge.lineTo(w+2,h+2);edge.closePath();
-    for(const [dy,col] of [[0,'#506374'],[4,turf],[14,soil]]){
+    for(const [dy,col] of [[0,'#254477'],[4,turf],[18,soil]]){
       c.save();c.translate(0,dy);c.fillStyle=col;c.fill(edge);c.restore()
     }
     const start=Math.floor(pos/42);
     for(let j=start,x=j*42-pos;x<w;j++,x+=42){
       const k=(j*31+stage*19)%53,top=floor-at(x);
-      c.fillStyle=k%2?mid:dark;
+      c.fillStyle=k%2?'#ffff9a':'#137859';
       c.globalAlpha=.72;c.fillRect(x,top+6+2*(k%3),8+k%12,4);
-      c.fillStyle=k%3?'#ae7e74':paper;c.globalAlpha=k%3?.26:.85;
+      c.fillStyle=k%3?'#954725':paper;c.globalAlpha=k%3?.42:.85;
       c.fillRect(x+10,top+20+k%31,4+k%8,3);
       if(k%3===0)c.fillRect(x+22,top+24+k%20,5,3);
     }

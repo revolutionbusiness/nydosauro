@@ -194,23 +194,28 @@ const View=(()=>{
     Landscape.ground(c,game.island,width,height,floor,pos+game.scrollOffset,holes,hill);
     if(game.morph){transform(game,pos);return}
     finishLine(game,pos);
+    Routes.road(c,game,width,height,floor,px,pos,fraction,reduced);
     for(const ob of visible){
+      if(ob.choice)continue;
       const dx=ob.x-pos;
-      if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
+      if(game.secret&&ob.zone===game.route)Routes.gem(c,ob,px+dx,floor,t);
+      else if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
       else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,Nyd.islands[ob.stage]||game.form,dx,hill)
     }
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge'||
       (game.hit===game.form.encounter.type&&!game.form.encounter.h);
-    const air=game.air?Math.min(game.air+fraction,Nyd.JUMP):0;
+    const air=game.air?Math.min(game.air+fraction,game.duration):0;
     const altitude=game.altitude(air,pos);
-    const y=base-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
-    if(!pit)shadow(px,base+2,(1-altitude/340)*52);
+    const deck=game.deckHeight();
+    const y=base-deck-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
+    if(!pit)shadow(px,base-deck+2,(1-altitude/340)*52);
     const size=(portrait?.99:.86)/(1+game.level*.0043);
     const stride=(pos+game.scrollOffset)*.044/Math.sqrt(Nyd.RATE);
     const idle=game.waiting||game.countdown;
-    Pixels.dragon(c,px,y+2,size,game.level,t,stride,air,hit?'hit':idle?'idle':'run');
+    const state=hit?'hit':idle?'idle':game.jumpKind==='flight'?'flight':'run';
+    Pixels.dragon(c,px,y+2,size,game.level,t,stride,air*Nyd.JUMP/game.duration,state);
     if(game.countdown||game.go)countIn(game);
-    effects(dt,base)
+    effects(dt,base-deck)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
@@ -228,8 +233,17 @@ const View=(()=>{
       Landscape.ground(c,0,width,height,floor,0,[]);
       opening(save,t)
     }else{
-      Landscape.sky(c,game.island,width,floor,pos-game.courseStart+game.scrollOffset,t);
-      playScene(game,mode,t,death,dt,pos,fraction)
+      // Track the airborne dragon only near the upper edge on short screens.
+      const rise=game.y+game.deckHeight()+game.elevation(game.pos);
+      const top=(portrait?.99:.86)*(120+game.level*2.7)/(1+game.level*.0043);
+      const lift=Math.max(0,rise+top+height*.145-floor);
+      c.save();
+      c.translate(0,lift);
+      if(game.secret)Routes.cosmos(c,width,floor,pos,t,lift);
+      else Landscape.sky(c,game.island,width,floor,pos-game.courseStart+game.scrollOffset,t,lift);
+      playScene(game,mode,t,death,dt,pos,fraction);
+      c.restore();
+      Routes.guide(c,game,width,height,portrait)
     }
   }
   canvas.addEventListener?.('contextrestored',()=>{

@@ -1,18 +1,19 @@
 /* Small, local sprite buffers. Only a sprite's own pixels are sampled, never the scene. */
 const Pixels=(()=>{
-  const ink='#30405a',paper='#fffdf6';
+  const ink='#182555',paper='#fffdf6';
   const layers=new Map(),frames=new Map();
   function surface(w,h){
     const bitmap=document.createElement('canvas');
     bitmap.width=w;bitmap.height=h;
     return bitmap
   }
-  // Keep the outline dark. The dragon ages from mint to periwinkle, with
+  // Keep the outline dark. The dragon ages from leaf green to cobalt, with
   // a separate warm ramp for horns, underbelly and crest.
-  const outline=[40,54,77],light=[255,252,226];
-  const mint=[[56,101,110],[75,148,143],[121,204,177],[169,232,189]];
-  const lilac=[[76,82,130],[107,126,180],[149,175,219],[184,208,239]];
-  const gold=[[147,93,91],[211,126,110],[250,175,123],[255,219,161]];
+  const outline=[20,29,67],light=[255,255,234];
+  const leaf=[[15,107,77],[19,169,66],[79,220,43],[158,246,66]];
+  const aqua=[[8,80,109],[0,155,148],[0,216,177],[94,243,173]];
+  const blue=[[42,46,133],[39,85,206],[45,146,253],[94,211,255]];
+  const gold=[[183,41,23],[246,56,26],[255,132,9],[255,219,32]];
   function tile(w,h,step,paint,key,flash=0,level=-1){
     if(key&&frames.has(key))return frames.get(key);
     const id=w+'x'+h;
@@ -24,6 +25,8 @@ const Pixels=(()=>{
     paint();
     const pixels=g.getImageData(0,0,w,h),a=pixels.data;
     const stride=w*4;
+    const age=level<20?level/20:(level-20)/19;
+    const start=level<20?leaf:aqua,end=level<20?aqua:blue;
     for(let i=0;i<a.length;i+=4){
       if(a[i+3]<102){a[i+3]=0;continue}
       const v=(a[i]*3+a[i+1]*6+a[i+2])/10;
@@ -37,13 +40,12 @@ const Pixels=(()=>{
         const warm=a[i]>a[i+1]+4&&a[i]>a[i+2]+24;
         if(warm)rgb=gold[index];
         else{
-          const age=level/39;
-          for(let k=0;k<3;k++)a[i+k]=mint[index][k]*(1-age)+lilac[index][k]*age
+          for(let k=0;k<3;k++)a[i+k]=start[index][k]*(1-age)+end[index][k]*age
         }
       }else{
-        // Reuse the hazard's own hues in stepped pastel shades.
-        const tone=v<90?88:v<127?136:v<165?166:v<194?189:213;
-        for(let k=0;k<3;k++)a[i+k]=Math.min(255,Math.max(58,tone+(a[i+k]-v)*.54))
+        // Reuse the hazard's own hues in high-contrast arcade colors.
+        const tone=v<90?73:v<127?107:v<165?149:v<194?184:216;
+        for(let k=0;k<3;k++)a[i+k]=Math.min(255,Math.max(8,tone+(a[i+k]-v)*1.28))
       }
       if(rgb){a[i]=rgb[0];a[i+1]=rgb[1];a[i+2]=rgb[2]}
       if(flash&&!line)for(let k=0;k<3;k++)a[i+k]+=(255-a[i+k])*flash;
@@ -62,14 +64,14 @@ const Pixels=(()=>{
   }
   function dragon(c,x,y,size,level,t,phase=0,air=0,state='idle',flash=0){
     const step=3;
-    const moving=state==='run',morph=state==='evolving';
-    const cycle=moving?(air?Math.round(air/Nyd.JUMP*16):Math.floor(phase*12/Math.PI)%24):Math.floor(t*10)%34;
+    const flying=state==='flight',moving=state==='run',morph=state==='evolving';
+    const cycle=flying?Math.floor(t*22)%20:moving?(air?Math.round(air/Nyd.JUMP*16):Math.floor(phase*12/Math.PI)%24):Math.floor(t*10)%34;
     const key=morph?null:[level,state,air?'leap':'feet',cycle].join('/');
     // During the close-up the feet stay planted, while the idle breathing,
     // eyes and joints follow the animation clock instead of running strides.
-    const time=morph?t:cycle/(moving?14:10);
+    const time=morph?t:flying?cycle*Math.PI/70:cycle/(moving?14:10);
     const sprite=tile(112,104,step,()=>Art.dino(198,267,1,Math.floor(level/2),time,
-      moving?cycle*Math.PI/12:0,air?Math.max(.001,cycle*Nyd.JUMP/16):0,
+      moving?cycle*Math.PI/12:0,flying?Nyd.JUMP*.5:air?Math.max(.001,cycle*Nyd.JUMP/16):0,
       morph?'idle':state,!!(Math.floor(level)%2),morph?level:undefined),key,flash,level);
     stamp(c,sprite,x-198*size,y-267*size,size*step)
   }
@@ -113,10 +115,11 @@ const Pixels=(()=>{
   function title(box){
     box.width=148;box.height=25;
     const g=box.getContext('2d');
-    for(const [dy,col] of [[4,'#91bfc9'],[2,'#263450'],[0,'#445778']]){
+    for(const [dy,col] of [[4,'#298bd2'],[2,'#182958'],[0,'#ffb517']]){
       g.fillStyle=col;
       [...'NYDOSAURO'].forEach((ch,i)=>{
         alphabet[ch].forEach((row,j)=>{
+          if(dy===0)g.fillStyle=j<2?'#fffa64':j<6?'#ffdb1e':'#ffae14';
           for(let k=0;k<7;k++)if(row[k]==='1')g.fillRect(3+i*16+k*2,1+j*2+dy,2,2)
         })
       })
