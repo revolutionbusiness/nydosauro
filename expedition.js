@@ -23,12 +23,20 @@ const Expedition=(()=>{
   const fills={magnet:'#233ab8',shield:'#1682f7',wings:'#a14ef2',fire:'#ea361d',double:'#ad5714',slow:'#087f86'};
   function item(c,x,y,kind,t,high=false){
     if(kind==='coin'){
-      const u=Math.round(Math.abs(Math.cos(t*4.25+x*.0007))*4)*2+6;
-      box(c,x-u-5,y-12,2*u+10,24,ink);box(c,x-u,y-18,u*2,36,ink);
-      box(c,x-u-2,y-10,2*u+4,20,orange);box(c,x-u+1,y-15,u*2-2,30,high?'#ff8b23':gold);
-      box(c,x-u+3,y-12,u*2-6,5,snow);
-      box(c,x-3,y-6,6,14,high?'#c73e1a':'#d78200');
-      if(high&&u>=10)box(c,x-7,y-1,14,4,'#c73e1a');
+      // A bright rim and a single glint stay readable against the sky.
+      const u=15+Math.round(4*Math.sin(t*5+x*.001));
+      const rim=high?'#ff8b23':'#ffb400';
+      box(c,x-u-5,y-12,2*u+10,24,ink);
+      box(c,x-u-1,y-18,u*2+2,36,ink);
+      box(c,x-u+5,y-23,u*2-10,46,ink);
+      box(c,x-u,y-11,2*u,22,rim);box(c,x-u+4,y-16,u*2-8,32,rim);
+      box(c,x-u+8,y-19,2*u-16,38,rim);
+      box(c,x-u+4,y-11,u*2-8,22,high?'#ffda45':'#fff143');
+      box(c,x-u+7,y-15,u*2-14,6,'#fff797');
+      box(c,x-3,y-7,6,15,high?'#e75810':'#eb8610');
+      if(high)box(c,x-8,y-2,16,6,'#e75810');
+      box(c,x-u+4,y-12,6,8,snow);
+      if(Math.sin(x*.006+t*3)>.91)star(c,x+u-2,y-14,9);
       return
     }
     if(kind==='gem'){
@@ -52,14 +60,25 @@ const Expedition=(()=>{
   function horde(c,g,w,h,floor,px,pos,t){
     if(g.clearRoad)return;
     for(const p of g.loot){
-      if(p.used||p.ob.taken&&p.kind!=='coin')continue;
-      let x=px+p.x-pos;
-      if(x< -35||x>w+35)continue;
-      if(p.upper&&!g.upper&&!p.ob.part?.gap)continue;
-      if(!p.upper&&g.upper&&p.track)continue;
-      const base=p.upper?Adventure.lift(p.track,g.stageTime):g.elevation(p.x);
-      const y=floor-base-p.y+Math.sin(5*t+p.x*.003)*3;
-      item(c,x,y,p.kind,t,p.upper)
+      if(p.used)continue;
+      const x=px+(p.pull?.x??p.x)-pos;
+      if(x< -42||x>w+42)continue;
+      const y=floor-(p.pull?.y??g.lootHeight(p,g.stageTime+t-g.time));
+      item(c,x,y,p.kind,t,p.value===2)
+    }
+  }
+  function pickups(c,g,px,floor,pos,t,reduced){
+    if(g.clearRoad)return;
+    for(const p of g.sparks){
+      const f=Math.min(1,(t-p.t)/.275);
+      const x=px+(p.x-pos)*.26,y=floor-p.y-f*63;
+      c.save();c.globalAlpha=1-f;
+      const n=reduced?1:p.gem?9:5;
+      for(let j=0;j<n;j++){
+        const a=j*6.283/n+.45,r=14+f*(p.gem?98:62);
+        star(c,x+Math.cos(a)*r,y+Math.sin(a)*r,5+7*(1-f),j%2?snow:p.gem?aqua:gold)
+      }
+      c.restore()
     }
   }
   function cave(c,g,w,h,floor,pos,t,pad){
@@ -137,7 +156,7 @@ const Expedition=(()=>{
   function path(c,g,w,h,floor,px,pos,t){
     const z=g.trail;
     if(!z||g.clearRoad)return;
-    const top=floor-Adventure.lift(z,g.stageTime),offset=px+g.courseStart-pos;
+    const top=floor-Adventure.lift(z,g.stageTime+t-g.time),offset=px+g.courseStart-pos;
     if(z.kind==='lava'||z.kind==='wave'||z.kind==='turtle'){
       const hot=z.kind==='lava';
       const depth=hot?(g.stageTime-z.at)*1.1:0;
@@ -155,30 +174,13 @@ const Expedition=(()=>{
       for(let i=0;i<8;i++)box(c,i*13-10,floor-218+Math.abs(i-4)*7,18,20,snow)
     }
     c.save();
-    if(!g.upper)c.globalAlpha=.74;
+    if(!g.upper)c.globalAlpha=.96;
     for(const span of z.ledges){
       let left=span.left+offset;
       if(z.kind==='ice'||z.kind==='ruin')left=Math.max(left,px-84);
       deck(c,g,z,left,span.right+offset,top,offset,t,w,px,floor)
     }
     c.restore();
-    for(const p of z.parts){
-      const x=offset+p.x;
-      if(x< -90||x>w+90||p.gap||z.kind==='vault')continue;
-      // Only the active lane has dangerous teeth. Show previews beyond the next landing.
-      if(!g.upper&&x<px+280)continue;
-      c.save();
-      if(!g.upper)c.globalAlpha=.44;
-      const tint=Nyd.islands[g.island].trim;
-      for(let j=-1;j<=1;j++){
-        const q=x+j*22;
-        for(let k=0;k<5;k++){
-          box(c,q-14+k*2,top-11*(k+1),28-k*4,11,ink);
-          box(c,q-10+k*2,top-11*(k+1)+4,20-k*4,8,k<2?'#eb2e36':tint)
-        }
-      }
-      c.restore()
-    }
     if(z.kind==='hunt'||z.kind==='turtle')monster(c,16,floor-72,.69,0,t,false,true);
   }
   const skins=['#35ba59','#e74631','#a744db','#ed465e','#f99716','#b944d0','#31bf9c','#57bddb','#bd6833','#4775d6',
@@ -338,30 +340,55 @@ const Expedition=(()=>{
   }
   function hud(c,g,w,h,portrait){
     if(g.sequence||g.over||g.waiting||g.go)return;
-    const n=Math.min(w,h),sz=n*(portrait?.046:.041),t=g.time;
+    const n=Math.min(w,h),sz=n*(portrait?.053:.045),t=g.time;
     const z=g.trail,life=g.boss;
+    const center=w*.5,top=h*(portrait?.226:.207);
     if(g.activeBoss&&life.hp){
-      const center=w*.5,top=h*(portrait?.202:.20);
       label(c,life.name,center,top,sz*1.14,snow,w*.72);
-      if(g.stageTime<102.4)label(c,'Schiva per contrattaccare!',center,top+sz*1.63,sz*.97,gold);
+      if(g.stageTime<102.4)label(c,'Schiva per contrattaccare!',center,top+sz*1.63,sz*.9,gold);
       const q=n*.44/life.max;
       for(let j=0;j<life.max;j++)block(c,center-n*.22+j*q,top+10,q-6,11,j<life.hp?'#fe344d':'#394566',3)
-    }else if(z&&g.stageTime<z.at+1.15&&!g.route){
-      const msg=z.kind==='vault'?'Tesoro · 10 secondi':Adventure.titles[z.kind]+' · salta per salire';
-      label(c,msg,w*.5,h*(portrait?.228:.213),sz*1.1,snow,w*.92)
     }else if(g.treasure){
-      label(c,'Grotta del tesoro  ·  '+Math.ceil(55-g.stageTime),w*.5,h*.21,sz*1.1,gold)
+      label(c,'Grotta del tesoro  ·  '+Math.ceil(55-g.stageTime),w*.5,top,sz*1.1,gold)
+    }else if(z&&g.stageTime<z.at+1.25&&!g.route){
+      label(c,Adventure.titles[z.kind],center,top,sz*1.12,snow,w*.86)
     }
-    let y=h*(portrait?.814:.85);
-    label(c,g.coins+' monete   ·   '+g.diamonds+'/3 diamanti'+(g.combo>=3?'   ×'+g.combo:''),w*.5,y,sz*1.04,gold,w*.84);
     const active=Object.entries(Adventure.powers).filter(([id])=>g.active(id));
     const message=g.toast?.end>t?g.toast.label:active.map(([id,[name]])=>name+(id==='shield'?'':' '+Math.ceil(g.effects[id]-t)+'s')).join(' · ');
-    if(message)label(c,message,w*.5,y-sz*1.08,sz,snow,w*.87);
+    const y=h*(portrait?.804:.882);
+    // Gold and gems stay in a fixed position, well outside the jump arc.
+    c.save();c.translate(portrait?center:w*.152,y);c.scale(n/740,n/740);
+    const pulse=1+.22*Math.max(0,1-(t-g.lastCoin)/.19);
+    c.save();c.translate(-165,-12);c.scale(pulse,pulse);item(c,0,0,'coin',0);c.restore();
+    label(c,String(g.coins),-93,2,49,gold,92);
+    box(c,-10,-28,3,33,'#5274a4');
+    for(let i=0;i<3;i++){
+      const x=42+i*56;
+      c.save();c.translate(x,-11);c.scale(.74,.74);
+      if(i<g.diamonds)item(c,0,0,'gem',t);
+      else{
+        for(let j=0;j<9;j++){
+          const r=Math.min(5,3+j,9-j)*5;
+          box(c,-r,j*5-22,r*2,5,'#79a0cd');
+          if(r>7&&j>0&&j<7)box(c,-r+6,j*5-22,2*r-12,5,'#294470')
+        }
+      }
+      c.restore()
+    }
+    c.restore();
+    let status=message;
+    if(!status&&g.combo>=3)status='Perfetti ×'+g.combo;
+    if(status)label(c,status,portrait?center:w*.837,portrait?h*.321:y,sz*.92,snow,w*(portrait?.88:.268));
     const rival=g.friends.find(f=>f.m>g.meters&&f.m-g.meters<35);
-    if(rival&&!g.activeBoss&&!g.route){
+    if(rival&&!g.activeBoss&&!g.route&&!status){
       const x=Math.min(w-112,w*.26+(rival.m-g.meters)*.018*w);
-      label(c,rival.name+' · '+rival.m+' m',x,h*.34,sz,gold,220)
+      label(c,rival.name+' · '+rival.m+' m',x,h*.34,sz,gold,235)
+    }
+    if(!g.completed&&portrait){
+      const len=w*.73,left=(w-len)*.5,line=h*.825;
+      box(c,left,line,len,7,'#405b89');box(c,left,line,len*g.stageTime/120,7,'#42eecf');
+      for(const f of [0,.5,1])block(c,left+len*f-6,line-3,12,12,f*120<=g.stageTime?gold:'#a9c8f3',2)
     }
   }
-  return {item,cave,path,horde,boss,ride,hud,equipment,monster}
+  return {item,pickups,cave,path,horde,boss,ride,hud,equipment,monster}
 })();

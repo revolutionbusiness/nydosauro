@@ -232,6 +232,7 @@ test('tutti i livelli sono raggiungibili con un tocco per salto e anticipi diver
       if(e==='evolve')levels.add(arg);
       if(e==='passed'){
         if(arg.choice)events.choices=(events.choices||0)+1;
+        if(arg.choice&&arg.zone&&arg.arrival>arg.zone.at)events.underpass=(events.underpass||0)+1;
         assert.ok(!recent.includes(arg.type));
         assert.ok(g.form.dangers.includes(arg.type)||g.form.encounter.type===arg.type);
         const key=arg.type+'-'+arg.variant;
@@ -261,7 +262,9 @@ test('tutti i livelli sono raggiungibili con un tocco per salto e anticipi diver
     }
     t.diagnostic('Anticipo '+anticipation+' s, '+g.meters+' m, '+Math.round(g.time)+' s, '+g.cleared+' ostacoli, '+g.gained+' XP');
     assert.equal(g.over,false);assert.equal(g.level,39);assert.equal(levels.size,40);assert.ok(!events.block);
-    assert.equal(g.cleared,events.passed-events.choices);assert.ok(g.cleared>1500);
+    assert.equal(g.cleared,events.passed-events.choices);
+    // Late boarding replaces the old forced obstacles under each cloud and high deck.
+    assert.ok(events.underpass>0&&g.cleared+events.underpass>1500);
     assert.ok(jumped.size<events.passed);assert.equal(events.bonus,200);assert.equal(g.gained,2400);assert.equal(events.jump,jumped.size+1);
     assert.ok(g.completed);assert.ok(Math.abs(g.time-2400)<.01);
     assert.equal(events.finish,20);assert.ok(g.waiting);

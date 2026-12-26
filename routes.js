@@ -2,13 +2,13 @@
 const Routes=(()=>{
   const navy='#14255a',yellow='#ffec34',white='#fffff6',cyan='#51ffff';
   const hints={
-    cloud:['SALTA SULLA NUVOLA','NUVOLA MOBILE'],
+    cloud:['SALTA SULLA NUVOLA','NUVOLA · ORO ×2'],
     chain:['ATTERRA SUL PRIMO FUNGO','DOPPIO RIMBALZO!'],
     jet:['SALTA SUL GEYSER','SPINTA DEL GEYSER'],
     water:['SALTA SULL’ACQUA','RIMBALZO SULL’ACQUA'],
     spring:['ATTERRA SUL FUNGO','SUPER SALTO!'],
     wind:['SALTA NEL VENTO','CORRENTE ASCENSIONALE'],
-    high:['SALTA SULLA VIA ALTA','VIA ALTA'],
+    high:['SALTA SULLA VIA ALTA','VIA ALTA · ORO ×2'],
     moon:['GRAVITÀ LUNARE','GRAVITÀ LUNARE'],
     flight:['SALTA DALLA RAMPA','IN VOLO!'],
     portal:['SALTA NEL PORTALE','VIA SEGRETA']
@@ -152,7 +152,7 @@ const Routes=(()=>{
     }
     if(z.kind==='cloud'){
       const left=offset+z.lip,right=offset+z.edge;
-      const lift=z.taken?g.deckHeight(time):z.deck;
+      const lift=Nyd.platform(z,time);
       const top=floor-lift;
       if(left<w&&right>0){
         const l=Math.max(-80,left),r=Math.min(w+80,right);
@@ -197,7 +197,7 @@ const Routes=(()=>{
       }
     }
     if(z.kind==='high'){
-      const left=offset+z.lip,right=offset+z.edge,top=floor-z.deck;
+      const left=offset+z.lip,right=offset+z.edge,top=floor-Nyd.platform(z,time);
       if(left<w&&right>0){
         const l=Math.max(-20,left),r=Math.min(w+20,right);
         rect(c,l,top,r-l,31,navy);rect(c,l+2,top+4,r-l-4,9,'#feec48');
@@ -222,26 +222,19 @@ const Routes=(()=>{
     const z=g.route;
     if(!z||g.clearRoad||g.over)return;
     const time=g.stageTime;
+    if(time<z.at-1.14)return;
     const show=z.taken
       ?time<z.end&&time<z.at+(z.kind==='portal'?5:1.55)
-      :time<z.at+((z.kind==='spring'||z.kind==='chain')?.5:.03);
+      :time<(z.kind==='cloud'||z.kind==='high'?z.end-.85:z.at+((z.kind==='spring'||z.kind==='chain')?.5:.03));
     if(!show)return;
-    const label=hints[z.kind][z.taken?1:0];
+    const below=!z.taken&&time>z.at+.3&&(z.kind==='cloud'||z.kind==='high');
+    const label=below?'SALTA DA SOTTO':hints[z.kind][z.taken?1:0];
     const n=Math.min(w,h),size=n*(portrait?.058:.048);
     const y=portrait?h*.213:h*.204;
     c.save();
     c.font=size+'px Jersey,monospace';c.textAlign='center';c.lineJoin='round';
     c.strokeStyle=navy;c.lineWidth=size*.175;c.fillStyle=z.taken?yellow:white;
     c.strokeText(label,w/2,y,w*.9);c.fillText(label,w/2,y,w*.9);
-    if(!z.taken&&time<z.at-.12){
-      const size=n*.245,y0=y+n*.022;
-      rect(c,(w-size)/2-2,y0-2,size+4,10,navy);
-      rect(c,(w-size)/2,y0,size,6,white);
-      rect(c,w/2-size*.093,y0-2,size*.186,10,'#4cdd4f');
-      const p=clamp(.5+(time-z.at+.42)/1.45);
-      rect(c,w/2+(p-.5)*size-4,y0-5,8,16,navy);
-      rect(c,w/2+(p-.5)*size-2,y0-3,4,12,yellow)
-    }
     c.restore()
   }
   return {road,guide,gem,cosmos}

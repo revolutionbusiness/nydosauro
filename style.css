@@ -351,3 +351,45 @@ main:not([data-mode=home]) #picker{display:none}
   #game[data-mode=run] #mission:not([hidden]){bottom:.6vh;font-size:3.2vh}
   [data-mode=home] :is(#shop,#daily,#ranking){height:11vh}
 }
+
+/* Scores on the start tiles and the dark cutaway below the course. */
+[data-mode=home] #hint,[data-mode=run] #stage #route,[data-mode=ready] #destination{
+  color:#fff9dd;text-shadow:0 2px #101f45
+}
+[data-mode=run] #speed{color:#65ffe1;background:#0f2148;border-radius:4px}
+#names button{flex-direction:column;gap:.07em;height:clamp(54px,9vh,94px);padding:0 0 .11em;background:#fff9e2}
+#names small{color:#36558c;font-size:.73em;line-height:.8;letter-spacing:.025em}
+#names button.first{background:#ffde4f;box-shadow:inset 0 4px #fff69a,inset 0 -5px #f29125,0 4px var(--ink)}
+#names button.won{background:#7dffc2}
+#names button.first small{color:#7a3709}
+#names button:active{background:#8fffee}
+[data-mode=home] #actions{top:78.5%;gap:1.75vh}
+#stage #speed{font-size:.91em;padding:.2em .4em}
+[data-mode=run] #stage{bottom:auto;top:86.6%;transform:translate(-50%,-50%);font-size:min(3.9vh,4.7vw,34px);gap:.5em}
+#daily svg,#shop svg{width:.82em;height:.82em;flex:none;fill:#fff6a3}
+[data-mode=home] :is(#shop,#daily,#ranking){font-size:min(5.65vw,4.75vh,40px);padding-inline:.48em}
+#controls button{border-radius:5px;box-shadow:0 3px var(--ink),inset 0 -4px #dce5ef}
+#level{border-radius:4px;color:#ffef77}
+#progress{background:#16d57d}
+@media (orientation:portrait){
+  #picker{top:40%}
+  #names button{height:min(7.85vh,17.6vw)}
+  #brand{top:20%;width:min(92vw,62vh)}
+  [data-mode=run] #stage{top:87.3%}
+  [data-mode=home] :is(#shop,#daily,#ranking){min-height:44px}
+}
+@media (orientation:portrait) and (max-height:635px){
+  #picker{top:39.5%}
+  #question{font-size:4.7vh}
+  #names{margin-top:1.4vh}
+  #brand{top:20%;width:78vw}
+  #game[data-mode=run] #mission:not([hidden]){bottom:2.6vh}
+}
+@media (orientation:landscape) and (max-height:555px){
+  #names button{height:13vh;font-size:min(2.7vw,5.25vh)}
+  [data-mode=home] #actions{top:78%;gap:1vh}
+  [data-mode=run] #stage{font-size:min(3.75vh,2.38vw)}
+}
+@media(hover:hover){
+  #names button:hover{background:#92ffef}
+}

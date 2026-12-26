@@ -419,9 +419,9 @@ const Landscape=(()=>{
       }
     }
     c.restore();
-    c.globalAlpha=.79;
+    c.globalAlpha=.71;
     repeat(c,mountains,anchor+pos*.043,y,unit,w);
-    c.globalAlpha=.88;
+    c.globalAlpha=.78;
     repeat(c,scene,anchor+pos*.122,y,unit,w);
     c.restore()
   }
@@ -459,17 +459,36 @@ const Landscape=(()=>{
       }
     }
     edge.lineTo(w+2,y);edge.lineTo(w+2,h+2);edge.closePath();
-    for(const [dy,col] of [[0,'#254477'],[4,turf],[18,soil]]){
+    // Cutaway at the running edge. The upper lip belongs to the interactive
+    // terrain. Darker strata carry the counters away from the silhouettes.
+    const deep=nights.has(stage)?'#181b47':'#172b58';
+    const side=nights.has(stage)?'#392d70':'#264374';
+    const layers=[[0,'#1c3553'],[5,turf],[17,dark],[27,soil],[45,'#ad6245'],[53,side],[85,deep]];
+    for(const [dy,col] of layers){
       c.save();c.translate(0,dy);c.fillStyle=col;c.fill(edge);c.restore()
     }
-    const start=Math.floor(pos/42);
-    for(let j=start,x=j*42-pos;x<w;j++,x+=42){
-      const k=(j*31+stage*19)%53,top=floor-at(x);
-      c.fillStyle=k%2?'#ffff9a':'#137859';
-      c.globalAlpha=.72;c.fillRect(x,top+6+2*(k%3),8+k%12,4);
-      c.fillStyle=k%3?'#954725':paper;c.globalAlpha=k%3?.42:.85;
-      c.fillRect(x+10,top+20+k%31,4+k%8,3);
-      if(k%3===0)c.fillRect(x+22,top+24+k%20,5,3);
+    const start=Math.floor(pos/45)-1;
+    for(let j=start,x=j*45-pos;x<w+10;j++,x+=45){
+      const k=Math.abs((j*31+stage*19)%53),top=floor-at(x+19);
+      c.fillStyle=k%2?'#fff9aa':'#d0ff93';c.fillRect(x+4,top+6,10+k%15,4);
+      c.fillStyle=dark;c.fillRect(x,top+21,13+k%13,9+k%12);
+      c.fillStyle=turf;c.fillRect(x+3,top+13,7+k%9,8+k%12);
+      c.fillStyle='#ffeca0';c.fillRect(x+29,top+31,8,5);
+      c.fillStyle='#ad6245';c.fillRect(x+2,top+44,k%23+12,14+k%15);
+      c.fillStyle=soil;c.fillRect(x+6,top+37,k%19+6,12+k%12);
+      c.fillStyle=side;c.fillRect(x,top+71,28,18+k%31);
+      if(k%3===0){
+        c.fillStyle='#162b56';c.fillRect(x+10,top+64,13,9);
+        c.fillStyle='#456096';c.fillRect(x+32,top+72,7,5)
+      }
+    }
+    // Small mineral clusters within the rock use a quieter parallax plane.
+    const startX=Math.floor(pos*.24/146);
+    for(let j=startX,x=j*146-pos*.24;x<w;j++,x+=146){
+      const k=Math.abs((j*31+stage*43)%109);
+      const y=floor+128+(k*43)%Math.max(1,h-floor-125);
+      c.fillStyle='#243a68';c.fillRect(x,y,36,13);c.fillRect(x+7,y-7,16,24);
+      c.fillRect(x+91,y-34,12,8);c.fillStyle='#324a76';c.fillRect(x+10,y-4,9,5)
     }
     c.restore()
   }

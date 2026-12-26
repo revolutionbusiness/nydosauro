@@ -22,7 +22,7 @@ const View=(()=>{
     scale=Math.min(h/742,w/686);
     width=w/scale;height=h/scale;
     sx=canvas.width/width;sy=canvas.height/height;
-    floor=height*(portrait?.69:.727);
+    floor=height*(portrait?.684:.704);
     px=Math.min(width*.225,315);
 
     c.imageSmoothingEnabled=false
@@ -68,6 +68,10 @@ const View=(()=>{
     shadow(x-8,y,64*size);
     Pixels.dragon(c,x,y,size,l,t);
     if(save.gear>=0)Expedition.equipment(c,x,y,size*(1+l*.015),save.gear,t,false);
+    if(save.gear!==4)for(let i=-1;i<=1;i++){
+      const drift=reduced?0:4*Math.sin(3*t+i);
+      Expedition.item(c,width*.509+i*Math.min(69,width*.082),y-Math.min(room*.76,119)+Math.abs(i)*30+drift,'coin',reduced?0:t)
+    }
     Pixels.enemy(c,{type:'plant'},width*.78,y,Math.min(1.37,room/127),t,375,Nyd.forms[0],400)
   }
   function sparkle(x,y,r){
@@ -197,7 +201,7 @@ const View=(()=>{
     for(const ob of game.clearRoad?[]:game.obstacles){
       const dx=ob.x-pos,left=until(ob);
       if(ob.broken)continue;
-      if(mode==='run'&&(!ob.choice||ob.part?.gap))cue(ob,dx,left,game.upper?game.deckHeight():0);
+      if(mode==='run'&&!ob.choice&&!game.upper)cue(ob,dx,left,game.upper?game.deckHeight():0);
       if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
       visible.push(ob);
       if(!ob.h)holes.push({x:px+dx,w:ob.w})
@@ -224,15 +228,18 @@ const View=(()=>{
       (game.hit===game.form.encounter.type&&!game.form.encounter.h);
     const air=game.air?Math.min(game.air+fraction,game.duration):0;
     const altitude=game.altitude(air,pos);
-    const deck=game.deckHeight();
+    const deck=game.deckHeight(game.stageTime+fraction);
     const y=base-deck-altitude+(hit?(pit?470*death*death:-Math.sin(Math.PI*Math.min(1,death*1.65))*60):0);
     if(!pit)shadow(px,base-deck+2,(1-altitude/340)*52);
     const size=(portrait?.99:.86)/(1+game.level*.0043);
     const stride=(pos+game.scrollOffset)*.044/Math.sqrt(Nyd.RATE);
     const idle=game.waiting||game.countdown;
-    const state=hit?'hit':idle?'idle':game.jumpKind==='flight'?'flight':'run';
+    const state=hit?'hit':idle?'idle':(game.jumpKind==='flight'||game.jumpKind==='glide')?'flight':'run';
     Pixels.dragon(c,px,y+2,size,game.level,t,stride,air*Nyd.JUMP/game.duration,state);
-    if(game.loot&&!pit)Expedition.ride(c,game,px,y,size*(1+game.level*.015),t,air);
+    if(game.loot&&!pit){
+      Expedition.ride(c,game,px,y,size*(1+game.level*.015),t,air);
+      Expedition.pickups(c,game,px,floor,pos,t,reduced)
+    }
     if(game.countdown||game.go)countIn(game);
     effects(dt,base-deck)
   }
@@ -263,7 +270,17 @@ const View=(()=>{
         Expedition.cave(c,game,width,height,floor,pos,t,lift);
       else if(game.secret)Routes.cosmos(c,width,floor,pos,t,lift);
       else Landscape.sky(c,game.island,width,floor,pos-game.courseStart+game.scrollOffset,t,lift);
+      // Keep at least one jump's reading distance on a small portrait screen.
+      // Score, physics, the UI and the far scenery keep their own scales.
+      const speed=Nyd.velocity(game.stageTime,game.island);
+      const zoom=game.loot?Math.min(1,width/Math.max(950,620+speed*.61)):1;
+      const frameWidth=width,frameHeight=height,base=floor,anchor=px;
+      if(zoom<1){
+        c.scale(zoom,zoom);
+        width/=zoom;height/=zoom;floor/=zoom;px=width*.195
+      }
       playScene(game,mode,t,death,dt,pos,fraction);
+      width=frameWidth;height=frameHeight;floor=base;px=anchor;
       c.restore();
       Routes.guide(c,game,width,height,portrait);
       if(game.loot)Expedition.hud(c,game,width,height,portrait)

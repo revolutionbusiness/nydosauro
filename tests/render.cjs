@@ -207,7 +207,10 @@ test('tutte le interazioni e il mondo segreto vengono ridisegnati senza scie',as
         if(!game.air&&!game.deckHeight()&&ob&&ob.at-game.time<=.42)game.jump();
         game.step(1/120);
         const z=game.route;
-        if(!z||seen.has(z.kind)||game.stageTime<z.at+((z.kind==='spring'||z.kind==='chain')?.38:.13))continue;
+        if(!z||seen.has(z.kind))continue;
+        // A cloud is activated when the feet land, after descending from the apex.
+        const after=['spring','chain','cloud','high'].includes(z.kind)?.38:.13;
+        if(game.stageTime<z.at+after)continue;
         assert.ok(z.taken,z.kind);
         view.draw(game,game.save,'run',0,0,.01);
         assert.equal(leftovers(),0,z.kind);seen.add(z.kind)

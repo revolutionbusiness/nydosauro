@@ -213,7 +213,7 @@
   }
   function event(type,value){
     View.effect(type,game);
-    if(type==='coin')fx(910,1355,.085,.025);
+    if(type==='coin')fx(830+Math.min(5,value)*65,1250+Math.min(5,value)*94,.1,.036);
     if(type==='strike')fx(155,57,.22,.07,'triangle');
     if(type==='reward'){fx(610,930,.17,.045);fx(830,1260,.22,.04,'sine',.09)}
     if(type==='board')fx(320,510,.2,.04);
@@ -283,7 +283,7 @@
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
     const group=game.obstacles.some(ob=>ob.group&&ob.type===game.hit&&!ob.passed&&Math.abs(ob.x-game.pos)<ob.w+22);
-    $('reason').textContent=game.upperCrash?'Salta le punte o scendi passando tra due piattaforme.':game.secret?'Salta i cristalli della via segreta.':group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
+    $('reason').textContent=game.secret?'Salta i cristalli della via segreta.':group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
@@ -301,8 +301,7 @@
     View.reset();hud();
     acc=0;last=performance.now();death=0;
     tune();enableAudio();
-    game.jump();
-    notify(daily?'SFIDA DEL GIORNO':'LIVELLO 1','Salta gli ostacoli!','Sali sulle palme per l’oro doppio')
+    notify(daily?'SFIDA DEL GIORNO':'LAGUNA SMERALDO','Segui le monete!','Un tocco per saltare')
   }
   function action(){
     if(mode==='ready'){
@@ -416,10 +415,17 @@
   }
   function chooseMode(){
     $('daily').setAttribute('aria-pressed',String(daily));
-    $('daily').textContent=daily?'CLASSICA':'SFIDA';
+    $('daily').lastElementChild.textContent=daily?'CLASSICA':'SFIDA';
     $('question').textContent=daily?'Sfida · Scegli il nome':'Come ti chiami?';
     const won=wallet.data.daily.filter(r=>r.won).map(r=>r.id);
-    Array.from($('names').children).forEach((b,i)=>b.classList.toggle('won',daily&&won.includes(i)));
+    const rows=Players.standings(standings());
+    for(const entry of rows){
+      const b=$('names').children[entry.id];
+      b.classList.toggle('won',daily&&won.includes(entry.id));
+      b.classList.toggle('first',entry.rank===1);
+      const points=entry.m+' m';
+      if(b.lastChild.textContent!==points)b.lastChild.textContent=points
+    }
     $('hint').querySelector('span').textContent=daily?Adventure.goals[Adventure.mission(wallet.data.day)][0]+' · +100 monete':
       matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare'
   }
@@ -497,7 +503,8 @@
   window.addEventListener('resize',resize);
   Players.names.forEach((name,i)=>{
     const b=document.createElement('button');
-    b.type='button';b.textContent=name;
+    b.type='button';b.textContent=name;b.setAttribute('aria-label',name);
+    b.append(document.createElement('small'));
     b.onclick=()=>{if(mode==='home')choose(i)};
     $('names').append(b);$('shopName').add(new Option(name,String(i)))
   });

@@ -1,10 +1,12 @@
 # Nydosauro
 
-[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/?v=18) · [Novità in 30 secondi](https://revolutionbusiness.github.io/nydosauro/assets/avventura.mp4) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/?v=19) · [La nuova corsa in 30 secondi](https://revolutionbusiness.github.io/nydosauro/assets/avventura.mp4?v=19) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
 
 Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
 
 ![Nydosauro nella Laguna smeraldo](assets/copertina.jpg)
+
+[Confronto con tre runner e prove sui nuovi percorsi](PERCORSI.md)
 
 ## Come si gioca
 
@@ -18,13 +20,15 @@ Ogni scenario dura **due minuti di corsa effettiva**. Guadagni 1 XP al secondo. 
 
 A parità di scenario e di secondo, la velocità è aumentata del 50% rispetto alla versione 12. Il moltiplicatore accanto al timer usa come riferimento la partenza di quella versione. Nella Laguna il drago parte da 1,50×, raggiunge 2,42× dopo 30 secondi e arriva a 3,22× al traguardo. Dopo START, nei primi tre secondi del nuovo scenario il drago rallenta gradualmente, poi accelera di nuovo. Ogni mondo ha un picco superiore al precedente. Le frecce sulla destra anticipano l’arrivo di ostacoli che si trovano ancora fuori dallo schermo.
 
-**Un salto basta anche per una coppia o una tripletta ravvicinata.** Gli ostacoli singoli si alternano a gruppi, brevi raffiche e tratti di respiro. Il numero di salti cambia a ogni partita. In ciascun minuto di corsa, gli intervalli tra i centri di due salti distinti vanno da 1,04 a 2,16 secondi.
+**Un salto basta anche per una coppia o una tripletta ravvicinata.** Gli ostacoli singoli si alternano a gruppi, brevi raffiche e tratti di respiro. Il numero di salti cambia a ogni partita. Quando la corsa accelera, l’inquadratura si allarga per mostrare in anticipo gli ostacoli sul telefono.
 
 La prima collisione senza protezione conclude la partita. La partita successiva ricomincia dal primo livello con zero metri e zero esperienza. Dopo la sconfitta vedi la classifica, il tuo posto e i metri di ciascun giocatore. La casetta ti permette di cambiare nome.
 
 ## Percorsi e ricompense
 
-Ogni scenario offre due lunghi tratti con piattaforme. Nella Laguna smeraldo la prima salita arriva dopo pochi secondi. Salta in corrispondenza delle frecce gialle per salire e continua a saltare sulle punte. Puoi lasciarti cadere attraverso un’apertura per tornare a terra. Le monete arancioni in alto valgono il doppio. Nei mondi successivi trovi anche carrelli da miniera, rotaie, ghiaccio che si spezza, mongolfiere e tratti a gravità invertita.
+**Segui la fila di monete.** Se è piatta, continua a correre. Se disegna un arco, salta quando ti avvicini alla prima moneta. Il drago deve toccarla perché venga conteggiata. Anche la calamita porta le monete fino al drago. Le monete arancioni contrassegnate da un + valgono il doppio.
+
+Nella Laguna smeraldo la prima nuvola arriva dopo circa sei secondi. Anche se sei già sotto, puoi saltare per salirci finché hai spazio per atterrare. Puoi attraversare la nuvola dal basso e correre in sicurezza sopra o sotto. Sulle piattaforme successive prova a saltare i varchi seguendo le monete. Se scendi puoi risalire al salto successivo. Nei mondi successivi trovi anche carrelli da miniera, rotaie, ghiaccio che si spezza, mongolfiere e tratti a gravità invertita.
 
 - **Tre diamanti** nel primo tratto sbloccano la grotta del tesoro dal secondo 45 al 55. Raccogli tutte le monete che riesci senza pericoli.
 - **Sei poteri** si attivano al contatto. La calamita attira le monete, Furia distrugge gli ostacoli, lo scudo assorbe un urto, Oro ×2 raddoppia gli incassi, Tempo lento rallenta anche il cronometro e le ali allungano il salto. A metà scenario si ferma anche la durata dei poteri.
@@ -37,7 +41,7 @@ Tocca **SFIDA** prima di scegliere il nome per giocare sullo stesso percorso deg
 
 ## La classifica fra telefoni
 
-Aprite tutti [lo stesso link](https://revolutionbusiness.github.io/nydosauro/?v=18). Al titolo compare il miglior record del gruppo con il drago corrispondente. Apri **CLASSIFICA** per vedere il tuo record e il livello del drago, poi premi **INDIETRO** per tornare alla scelta del nome. A parità di metri e livello, due giocatori occupano lo stesso posto. La versione 18 conserva i record esistenti.
+Aprite tutti [lo stesso link](https://revolutionbusiness.github.io/nydosauro/?v=19). Al titolo compare il miglior record del gruppo con il drago corrispondente. Apri **CLASSIFICA** per vedere il tuo record e il livello del drago, poi premi **INDIETRO** per tornare alla scelta del nome. A parità di metri e livello, due giocatori occupano lo stesso posto. Ogni pulsante del nome indica il record del giocatore. La versione 19 conserva i record esistenti.
 
 La classifica si aggiorna automaticamente alla fine della corsa, al ritorno online e ogni otto secondi al titolo e nel riepilogo. Il servizio su Sites conserva il numero del profilo, il miglior punteggio e il livello di ciascun giocatore. Sincronizza anche accessori, saldo e sfide tramite identificativi casuali delle corse, distanze, livelli, monete e risultati giornalieri. Chiunque abbia il link può scegliere uno dei sette nomi. I profili sono senza password. Chi sceglie un nome può anche usare le sue monete. Per acquistare nella versione pubblicata serve la connessione.
 
@@ -45,9 +49,9 @@ L’ultima corsa e l’audio sono salvati sul dispositivo. Se perdi la connessio
 
 ## Altre dieci interazioni con un solo salto
 
-[Guarda le dieci interazioni in un minuto](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=18) · [Ascolta i 20 temi originali](https://revolutionbusiness.github.io/nydosauro/musica.html?v=18)
+[Guarda le dieci interazioni in un minuto](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=19) · [Ascolta i 20 temi originali](https://revolutionbusiness.github.io/nydosauro/musica.html?v=19)
 
-Ogni scenario combina cinque interazioni brevi con i due tratti a più altezze. La grotta del tesoro sostituisce una delle interazioni quando viene sbloccata. L’ordine varia a ogni partita classica. Salta mentre il cursore passa sul verde. Sulla via alta, presso le nuvole e i portali puoi anche proseguire a terra.
+Ogni scenario combina cinque interazioni brevi con i due tratti a più altezze. La grotta del tesoro aggiunge un percorso bonus. Il primo incontro introduce la meccanica del mondo e gli altri si alternano in ordine variabile. Segui il profilo delle monete per decidere quando saltare. Sulla via alta, presso le nuvole e i portali puoi anche proseguire a terra.
 
 Ogni mondo ha un tema di 60 secondi, che riparte dopo l’evoluzione di metà percorso. Il gioco carica il brano dello scenario in corso al momento della partenza.
 
@@ -108,7 +112,7 @@ I 20 scenari in pixel art sono disegnati da `landscape.js` in più piani che sco
 
 Apri `index.html` in un browser moderno. Non serve installare dipendenze. I file del gioco, la musica e il carattere tipografico sono locali. I video sono anteprime separate e non vengono scaricati durante il gioco.
 
-Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js tests/players.test.js tests/adventure.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. I test simulano anche le dieci interazioni e il percorso alternativo a terra. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
+Con Node.js 22 o successivo, esegui `node --test tests/runner.test.js tests/players.test.js tests/adventure.test.js` dalla radice del progetto. Per le verifiche grafiche facoltative usa `node --test tests/render.cjs` con `@napi-rs/canvas` 0.1.80 disponibile. I test simulano anche le dieci interazioni, il percorso alternativo a terra, l’ingresso tardivo sulle nuvole e una corsa che raccoglie ogni oggetto nei venti scenari. La verifica dei 20 panorami avviene senza immagini esterne in tre formati di schermo. Un secondo test confronta lo stesso fotogramma disegnato su due colori di partenza diversi per individuare residui di fotogrammi precedenti. I test verificano anche l’atterraggio, i sei secondi di evoluzione, il conto alla rovescia, il tratto libero alla ripresa e la sosta ai venti traguardi fino a START.
 
 ## Crediti
 
