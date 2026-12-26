@@ -19,7 +19,7 @@ const View=(()=>{
     if(canvas.width===Math.round(w*dpr)&&canvas.height===Math.round(h*dpr)&&width)return;
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     portrait=w<=h;
-    scale=Math.min(h/650,w/686);
+    scale=Math.min(h/742,w/686);
     width=w/scale;height=h/scale;
     sx=canvas.width/width;sy=canvas.height/height;
     floor=height*(portrait?.69:.727);
@@ -31,6 +31,14 @@ const View=(()=>{
   function portraitDino(id,level){
     const box=document.getElementById(id);
     Pixels.portrait(box.getContext('2d'),box.width,box.height,level)
+  }
+  function preview(box,gear){
+    const ctx=box.getContext('2d'),k=box.height/161;
+    const x=box.width*(gear===3||gear===4?.65:.5),y=box.height-8;
+    ctx.clearRect(0,0,box.width,box.height);ctx.imageSmoothingEnabled=false;
+    Art.set(ctx);Pixels.dragon(ctx,x,y,k,0,0);
+    Expedition.equipment(ctx,x,y,k,gear,0,true);
+    Art.set(c)
   }
   function reset(){dust=0}
   function effect(type){
@@ -59,6 +67,7 @@ const View=(()=>{
     const size=Math.min(room/cap,(portrait?1.57:1.55)/(1+l*.009));
     shadow(x-8,y,64*size);
     Pixels.dragon(c,x,y,size,l,t);
+    if(save.gear>=0)Expedition.equipment(c,x,y,size*(1+l*.015),save.gear,t,false);
     Pixels.enemy(c,{type:'plant'},width*.78,y,Math.min(1.37,room/127),t,375,Nyd.forms[0],400)
   }
   function sparkle(x,y,r){
@@ -91,10 +100,10 @@ const View=(()=>{
   }
   // Give narrow screens an advance cue for hazards still beyond the right edge.
   // Special encounters already have their own warning or projectile launcher.
-  function cue(ob,dx,left){
+  function cue(ob,dx,left,lift=0){
     const outside=px+dx-ob.w-width;
     if(ob.special||outside<=0||left>.74||left<=0)return;
-    const x=width-68,y=floor-92;
+    const x=width-68,y=floor-92-lift;
     c.save();c.globalAlpha=Math.min(1,outside/58);
     c.fillStyle=paper;c.fillRect(x-6,y-6,64,46);
     c.fillStyle=ink;
@@ -187,7 +196,8 @@ const View=(()=>{
     const visible=[],holes=[];
     for(const ob of game.clearRoad?[]:game.obstacles){
       const dx=ob.x-pos,left=until(ob);
-      if(mode==='run')cue(ob,dx,left);
+      if(ob.broken)continue;
+      if(mode==='run'&&(!ob.choice||ob.part?.gap))cue(ob,dx,left,game.upper?game.deckHeight():0);
       if((dx< -px-160||dx>width-px+180)&&!(ob.special&&left<=1.12&&left>=-1.1))continue;
       visible.push(ob);
       if(!ob.h)holes.push({x:px+dx,w:ob.w})
@@ -197,6 +207,10 @@ const View=(()=>{
     Landscape.ground(c,game.island,width,height,floor,pos+game.scrollOffset,holes,hill);
     if(game.morph){transform(game,pos);return}
     finishLine(game,pos);
+    if(game.loot){
+      Expedition.boss(c,game,width,height,floor,px,t);
+      Expedition.path(c,game,width,height,floor,px,pos,t);
+    }
     Routes.road(c,game,width,height,floor,px,pos,fraction,reduced);
     for(const ob of visible){
       if(ob.choice)continue;
@@ -205,6 +219,7 @@ const View=(()=>{
       else if(ob.special)Pixels.encounter(c,ob,px,floor,dx,until(ob),t,width);
       else Pixels.enemy(c,ob,px+dx,floor+1,1,t+ob.seed,game.speed,Nyd.islands[ob.stage]||game.form,dx,hill)
     }
+    if(game.loot)Expedition.horde(c,game,width,height,floor,px,pos,t);
     const hit=mode==='hit'||mode==='over',pit=game.hit==='bridge'||
       (game.hit===game.form.encounter.type&&!game.form.encounter.h);
     const air=game.air?Math.min(game.air+fraction,game.duration):0;
@@ -217,12 +232,13 @@ const View=(()=>{
     const idle=game.waiting||game.countdown;
     const state=hit?'hit':idle?'idle':game.jumpKind==='flight'?'flight':'run';
     Pixels.dragon(c,px,y+2,size,game.level,t,stride,air*Nyd.JUMP/game.duration,state);
+    if(game.loot&&!pit)Expedition.ride(c,game,px,y,size*(1+game.level*.015),t,air);
     if(game.countdown||game.go)countIn(game);
     effects(dt,base-deck)
   }
   function draw(game,save,mode,t,death,dt,residual=0){
     const home=mode==='home';
-    const fraction=mode==='run'&&!game.waiting&&!game.sequence?residual:0;
+    const fraction=mode==='run'&&!game.waiting&&!game.sequence?residual*(game.active?.('slow')?.74:1):0;
     const pos=game.pos+game.speed*fraction;
     if(!home)t=game.time+fraction;
     // Replace every device pixel before any world transforms, clips or overlays.
@@ -241,17 +257,21 @@ const View=(()=>{
       const top=(portrait?.99:.86)*(120+game.level*2.7)/(1+game.level*.0043);
       const lift=Math.max(0,rise+top+height*.145-floor);
       c.save();
+      if(game.inverted){c.translate(0,height);c.scale(1,-1)}
       c.translate(0,lift);
-      if(game.secret)Routes.cosmos(c,width,floor,pos,t,lift);
+      if(game.treasure||game.trail&&game.onTrack(game.trail)&&!game.upper&&!game.fall&&game.trail.kind==='cart')
+        Expedition.cave(c,game,width,height,floor,pos,t,lift);
+      else if(game.secret)Routes.cosmos(c,width,floor,pos,t,lift);
       else Landscape.sky(c,game.island,width,floor,pos-game.courseStart+game.scrollOffset,t,lift);
       playScene(game,mode,t,death,dt,pos,fraction);
       c.restore();
-      Routes.guide(c,game,width,height,portrait)
+      Routes.guide(c,game,width,height,portrait);
+      if(game.loot)Expedition.hud(c,game,width,height,portrait)
     }
   }
   canvas.addEventListener?.('contextrestored',()=>{
     Landscape.clear();Pixels.clear();resize()
   });
   resize();
-  return {draw,resize,reduceCost,portraitDino,wordmark,reset,effect};
+  return {preview,draw,resize,reduceCost,portraitDino,wordmark,reset,effect};
 })();

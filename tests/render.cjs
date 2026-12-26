@@ -12,8 +12,9 @@ async function setup(w,h,dpr=1){
   const world=createCanvas(1,1);
   world.clientWidth=w;world.clientHeight=h;
   const document={getElementById:()=>world,createElement:()=>createCanvas(1,1)};
-  const context=vm.createContext({Nyd,document,window:{devicePixelRatio:dpr},Path2D,matchMedia:()=>({matches:false})});
-  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','pixels.js','landscape.js','routes.js','render.js']){
+  const Adventure=require('../adventure.js');
+  const context=vm.createContext({Nyd,Adventure,document,window:{devicePixelRatio:dpr},Path2D,matchMedia:()=>({matches:false})});
+  for(const file of ['dino.js','bestiary.js','scenery.js','hazards.js','pixels.js','landscape.js','routes.js','expedition.js','render.js']){
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file})
   }
   const view=vm.runInContext('View',context);
@@ -21,12 +22,12 @@ async function setup(w,h,dpr=1){
   const ctx=world.getContext('2d');
   // Drawing the same instant over two completely different previous frames
   // must give exactly the same RGBA value at every pixel, including the edges.
-  function leftovers(mode='run'){
+  function leftovers(mode='run',subject=game){
     const {width,height}=world;
     function snapshot(color){
       ctx.save();ctx.setTransform(1,0,0,1,0,0);
       ctx.fillStyle=color;ctx.fillRect(0,0,width,height);ctx.restore();
-      view.draw(game,save,mode,1,.1,0,.003);
+      view.draw(subject,save,mode,1,.1,0,.003);
       return new Uint32Array(ctx.getImageData(0,0,width,height).data.buffer)
     }
     const a=snapshot('#ff00ff'),b=snapshot('#00ff00');
@@ -34,7 +35,7 @@ async function setup(w,h,dpr=1){
     for(let i=0;i<a.length;i++)if(a[i]!==b[i])count++;
     return count
   }
-  return {game,save,view,world,leftovers,...vm.runInContext('({Landscape,Pixels})',context)}
+  return {game,save,view,world,leftovers,Adventure,...vm.runInContext('({Landscape,Pixels})',context)}
 }
 
 test('ogni fotogramma sostituisce completamente quello precedente in tutti i 20 scenari',async()=>{
@@ -213,5 +214,24 @@ test('tutte le interazioni e il mondo segreto vengono ridisegnati senza scie',as
       }
     }
     assert.equal(seen.size,10)
+  }
+});
+
+test('percorsi, grotte, accessori e boss senza residui in verticale e in orizzontale',async()=>{
+  for(const [w,h] of [[320,568],[740,360]]){
+    const {view,save,Adventure,leftovers}=await setup(w,h);
+    const g=new Adventure.Runner(save,()=>{},Adventure.seeded('2026-12-26'));
+    for(let i=-1;i<7;i++)view.preview(createCanvas(260,172),i);
+    for(const stage of [0,1,2,7,12,19]){
+      g.reset();g.rank=2*stage;g.beginCourse();g.gear=stage%7;
+      for(const at of [9,49,78,109]){
+        while(!g.over&&g.stageTime<at){
+          const ob=g.obstacles.find(o=>!o.passed);
+          if(!g.air&&ob&&ob.at-g.time<=.42&&(!g.deckHeight()||g.upper))g.jump();
+          g.step(1/120)
+        }
+        assert.ok(!g.over);assert.equal(leftovers('run',g),0,stage+' @ '+at)
+      }
+    }
   }
 });

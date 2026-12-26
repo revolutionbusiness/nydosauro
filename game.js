@@ -8,28 +8,45 @@
   try{storage=window.localStorage}catch{}
   let table=Players.open(storage),chosen=-1,connected=null,busy=false,again=false;
   const save=Nyd.profile({sound:table.sound});
+  let daily=false,rankToday=false,runId='',runDay='',missionIndex=0;
+  const wallet=Vault.open(storage,online?API.replace('/v17','/v18'):null,refreshWallet);
+  const standings=()=>daily?wallet.dailyTable():table;
+  function bank(final=false){
+    if(chosen<0||!game.meters||!runId)return;
+    const run=runId;
+    if(final)runId='';
+    wallet.deposit({id:chosen,run,m:game.meters,level:game.level,coins:game.coins,
+      day:daily?runDay:'',progress:game.progress(missionIndex)},final)
+  }
   function store(){
-    table=Players.save(storage,table,chosen,save);
+    table=Players.save(storage,table,daily?-1:chosen,save);
     if(Players.queue(table).length)sync()
   }
   function updateProfile(){
-    const leader=Players.standings(table)[0],index=chosen<0?leader.id:chosen;
-    const row=table.rows[index];
+    const current=standings(),leader=Players.standings(current)[0],index=chosen<0?leader.id:chosen;
+    const row=current.rows[index];
+    save.gear=wallet.data.wallet[index].gear;
     save.best={...row.best};save.last=chosen<0?{m:0,level:0}:{...row.last};
     if(mode==='home'){
       $('recordTitle').textContent=chosen<0&&!leader.m?'RECORD':Players.names[index].toUpperCase();
-      record()
+      chooseMode();record()
     }
     if(mode==='over'||mode==='ranking')showBoard()
   }
   function choose(i){
     chosen=i;
     updateProfile();
-    if(i>=0)begin();
+    if(i>=0)begin();else wallet.sync();
     sync()
   }
   function showBoard(){
-    const rows=Players.standings(table),me=rows.find(r=>r.id===chosen);
+    const today=mode==='ranking'?rankToday:daily;
+    $('today').setAttribute('aria-pressed',String(today));
+    $('allTime').setAttribute('aria-pressed',String(!today));
+    $('goal').hidden=!today;
+    $('goal').textContent=Adventure.goals[Adventure.mission(wallet.data.day)][0]+' · +100 monete';
+    $('boardTitle').firstChild.textContent=today&&mode==='over'?'Sfida ':'Classifica ';
+    const rows=Players.standings(today?wallet.dailyTable():table),me=rows.find(r=>r.id===chosen);
     $('standing').textContent=me?.rank?me.name+' · '+me.rank+'° posto':'';
     const list=$('leaderboard');
     list.replaceChildren(...rows.map(r=>{
@@ -41,9 +58,10 @@
       }
       return li
     }));
-    $('network').textContent=!online?'Classifica locale':connected===false?
-      (Players.queue(table).length?'Offline · record in attesa di invio':'Offline · ultimi dati salvati'):
-      connected===null||Players.queue(table).length?'Sincronizzazione…':'Classifica online'
+    const active=today?wallet.available:connected,waiting=today?wallet.waiting:Players.queue(table).length;
+    $('network').textContent=!online?'Classifica locale':active===false?
+      (waiting?'Offline · record in attesa di invio':'Offline · ultimi dati salvati'):
+      active===null||waiting?'Sincronizzazione…':'Classifica online'
   }
   async function sync(){
     if(!online)return;
@@ -59,7 +77,7 @@
       if(again){again=false;sync()}
     }
   }
-  const game=new Nyd.Runner(save,event);
+  const game=new Adventure.Runner(save,event);
   let mode='home',last=performance.now(),t=0,death=0,acc=0;
   let noticeTimer;
   const previousHud={};
@@ -151,7 +169,7 @@
     if(next!=='run'){hideNotice();soundTrack.pause();stopCue()}
     $('play').querySelector('span').textContent=next==='ready'?'START':next==='pause'?'RIPRENDI':next==='over'?'RIPROVA':'';
     $('results').setAttribute('aria-labelledby',next==='ranking'?'boardTitle':'outcome');
-    if(next==='home'){ROOT.classList.remove('evolving');View.reset();choose(-1)}
+    if(next==='home'){daily=false;ROOT.classList.remove('evolving');View.reset();choose(-1)}
   }
   const initialSpeed=Nyd.BASE_SPEED;
   function hud(){
@@ -184,10 +202,21 @@
       $('progress').style.transform='scaleX('+progress+')';
       h.progress=progress
     }
+    if(daily){
+      const [name,goal]=Adventure.goals[missionIndex],value=Math.min(goal,game.progress(missionIndex));
+      if(h.task!==value||h.goal!==name){
+        $('mission').textContent=value>=goal?'Sfida completata!':name+' · '+value+'/'+goal;
+        h.goal=name;h.task=value
+      }
+    }
     h.level=level;h.m=game.meters
   }
   function event(type,value){
     View.effect(type,game);
+    if(type==='coin')fx(910,1355,.085,.025);
+    if(type==='strike')fx(155,57,.22,.07,'triangle');
+    if(type==='reward'){fx(610,930,.17,.045);fx(830,1260,.22,.04,'sine',.09)}
+    if(type==='board')fx(320,510,.2,.04);
     if(type==='jump')fx(260,840,.2,.08,'triangle');
     if(type==='route')$('raceStatus').textContent=Nyd.routeNames[value];
     if(type==='bonus'){
@@ -199,7 +228,7 @@
     }
     if(type==='rebound')fx(400,1650,.29,.08,'triangle');
     if(type==='splash')fx(410,180,.09,.04);
-    if(type==='rest'){hideNotice();score()}
+    if(type==='rest'){bank();hideNotice();score()}
     if(type==='transform'){
       $('raceStatus').textContent=game.sequence.to===game.rank?'Drago supremo':'Evoluzione in corso';
       score()
@@ -210,11 +239,11 @@
       fx(560,560,.09,.055)
     }
     if(type==='finish'){
-      store();
+      bank();store();
       $('finished').textContent=game.completed?'20 SCENARI COMPLETATI':'SCENARIO '+(game.island+1)+' COMPLETATO';
       $('raceStatus').textContent='';
       $('finishName').textContent=Nyd.islands[game.island].place;
-      $('finishStats').textContent=game.meters+' m  ·  '+game.gained+' XP  ·  LV '+(game.level+1);
+      $('finishStats').textContent=game.meters+' m  ·  '+game.coins+' monete  ·  LV '+(game.level+1);
       $('finishProgress').style.width=((game.island+1)*5)+'%';
       $('destination').textContent=game.completed?'Corsa infinita':'Scenario '+(game.island+2)+'  ·  '+Nyd.islands[game.island+1].place;
       state('ready')
@@ -225,7 +254,7 @@
       tune();score();fx(900,900,.18,.07)
     }
     if(type==='end'){
-      store();state('hit');death=0;
+      store();bank(true);state('hit');death=0;
       fx(340,48,.56,.14,'triangle');fx(100,31,.27,.15)
     }
   }
@@ -241,7 +270,10 @@
     state('over');showBoard();sync();
     $('outcome').textContent=game.newRecord?'NUOVO RECORD!':'FINE CORSA';
     $('total').textContent=game.meters+' m';
-    $('stats').textContent='Record '+save.best.m+' m   ·   '+game.gained+' XP   ·   '+game.cleared+(game.cleared===1?' ostacolo':' ostacoli');
+    const [goal,needed]=Adventure.goals[missionIndex],amount=game.progress(missionIndex);
+    $('stats').textContent=game.coins+' monete  ·  '+(daily?
+      (amount>=needed?'Sfida completata!':goal+' '+amount+'/'+needed):
+      'Record '+save.best.m+' m  ·  '+game.gained+' XP');
     View.portraitDino('finalDino',game.level);
     $('finalLevel').textContent='LV '+(game.level+1)+' · '+game.form.trait;
     const next=Nyd.forms[game.level+1];
@@ -251,17 +283,26 @@
       $('nextLevel').textContent='LV '+(next.level+1)+' · '+next.trait
     }
     const group=game.obstacles.some(ob=>ob.group&&ob.type===game.hit&&!ob.passed&&Math.abs(ob.x-game.pos)<ob.w+22);
-    $('reason').textContent=game.secret?'Salta i cristalli della via segreta.':group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
+    $('reason').textContent=game.upperCrash?'Salta le punte o scendi passando tra due piattaforme.':game.secret?'Salta i cristalli della via segreta.':group?'Supera tutto il gruppo con un solo salto.':game.hit===game.form.encounter.type?game.form.encounter.tip:
       (tips[game.hit]||'Salta un attimo prima di raggiungere l’ostacolo.')
   }
   function begin(){
     if(chosen<0)return;
     $('raceStatus').textContent='';
-    state('run');game.reset();View.reset();hud();
+    shopId=chosen;
+    if(!online)wallet.newDay();
+    runId=Vault.uuid();runDay=wallet.data.day;missionIndex=Adventure.mission(runDay);
+    updateProfile();
+    game.random=daily?Adventure.seeded(runDay):Math.random;
+    state('run');game.reset();
+    game.friends=Players.standings(standings()).filter(f=>f.id!==chosen&&f.m>0).reverse();
+    game.gear=wallet.data.wallet[chosen].gear;
+    $('mission').hidden=!daily;
+    View.reset();hud();
     acc=0;last=performance.now();death=0;
     tune();enableAudio();
     game.jump();
-    notify('LIVELLO 1','Salta gli ostacoli!','Evolvi dopo 60 secondi')
+    notify(daily?'SFIDA DEL GIORNO':'LIVELLO 1','Salta gli ostacoli!','Sali sulle palme per l’oro doppio')
   }
   function action(){
     if(mode==='ready'){
@@ -272,14 +313,14 @@
     if(mode==='pause'){state('run');last=performance.now();enableAudio();return}
     if(mode==='run')game.jump()
   }
-  function pause(){if(mode==='run')state('pause')}
+  function pause(){if(mode==='run'){bank();state('pause')}}
   function home(){
     if(mode==='pause'&&game.meters){
       save.last={m:game.meters,level:game.level};
       if(game.meters>save.best.m)save.best={...save.last};
       store()
     }
-    state('home');
+    bank(true);state('home');
   }
   let samples=0,late=0;
   function frame(ms){
@@ -301,7 +342,7 @@
       }else if(mode==='hit'){
         death+=elapsed;if(death>.75)results();
       }
-      View.draw(game,save,mode==='ranking'?'home':mode,t,death,elapsed,acc)
+      View.draw(game,save,(mode==='ranking'||mode==='shop')?'home':mode,t,death,elapsed,acc)
     }
     requestAnimationFrame(frame);
   }
@@ -311,9 +352,86 @@
   },{passive:true});
   ROOT.addEventListener('contextmenu',e=>e.preventDefault());
   ROOT.addEventListener('selectstart',e=>e.preventDefault());
+  let shopId=0,item=-1,confirmOrder=false,buying=false,shopNote='';
+  const products=[['Originale',0,'Il tuo drago senza accessori.'],...Vault.items];
+  function owns(w,i){return i===-1||!!(w.owned&(1<<i))}
+  function renderShop(){
+    const w=wallet.data.wallet[shopId],owned=owns(w,item),[name,price,details]=products[item+1];
+    $('balance').textContent=w.cash+' monete';
+    for(const [j,b] of Array.from($('catalog').children).entries()){
+      const i=j-1,active=w.gear===i;
+      b.setAttribute('aria-pressed',String(i===item));
+      b.classList.toggle('worn',active);
+      b.lastChild.textContent=active?'In uso':owns(w,i)?'Tuo':products[j][1]+' monete';
+      b.disabled=buying
+    }
+    $('shopName').disabled=buying;
+    $('product').textContent=confirmOrder&&!owned?Players.names[shopId]+' · '+name+' per '+price+' monete?':details;
+    $('buy').disabled=buying||!wallet.available||w.gear===item||(!owned&&price>w.cash);
+    $('buy').textContent=buying?'Salvataggio…':w.gear===item?'IN USO':owned?'INDOSSA':
+      w.cash<price?'Ti mancano '+(price-w.cash)+' monete':confirmOrder?'CONFERMA · '+price:'ACQUISTA · '+price;
+    $('shopNote').textContent=!wallet.available?(wallet.busy?'Caricamento…':'Connessione necessaria per acquistare'):
+      shopNote||'Solo estetica · Un accessorio alla volta'
+  }
+  function selectProfile(id){
+    shopId=id;$('shopName').value=String(id);item=wallet.data.wallet[id].gear;
+    confirmOrder=false;shopNote='';renderShop()
+  }
+  function closeShop(){
+    state('home');$('shop').focus({preventScroll:true})
+  }
+  $('shop').onclick=()=>{
+    if(mode!=='home')return;
+    if(!$('catalog').children.length){
+      products.forEach(([name],j)=>{
+        const thumb=document.createElement('canvas'),b=document.createElement('button');
+        const title=document.createElement('span'),label=document.createElement('small');
+        thumb.width=260;thumb.height=172;title.textContent=name;
+        View.preview(thumb,j-1);
+        b.append(thumb,title,label);$('catalog').append(b);
+        b.onclick=()=>{item=j-1;confirmOrder=false;shopNote='';renderShop()}
+      })
+    }
+    state('shop');wallet.sync();selectProfile(shopId);
+    $('closeShop').focus({preventScroll:true})
+  };
+  $('closeShop').onclick=closeShop;
+  $('shopName').onchange=()=>selectProfile(Number($('shopName').value));
+  $('buy').onclick=async()=>{
+    if(buying||mode!=='shop')return;
+    const id=shopId,i=item,buy=!owns(wallet.data.wallet[id],i);
+    if(buy&&!confirmOrder){confirmOrder=true;renderShop();return}
+    if(wallet.busy){shopNote='Sincronizzazione in corso, riprova tra poco.';renderShop();return}
+    confirmOrder=false;buying=true;renderShop();
+    const ok=await wallet.sync({id,item:i,buy});
+    buying=false;
+    if(mode==='shop'){
+      if(id===shopId)shopNote=ok?(buy?'Acquistato e indossato!':'Aspetto aggiornato!'):'Riprova dopo la sincronizzazione.';
+      renderShop()
+    }
+  };
+  function refreshWallet(){
+    if(mode==='shop')renderShop();
+    if(mode!=='run'&&mode!=='hit'&&mode!=='pause')updateProfile()
+  }
+  function chooseMode(){
+    $('daily').setAttribute('aria-pressed',String(daily));
+    $('daily').textContent=daily?'CLASSICA':'SFIDA';
+    $('question').textContent=daily?'Sfida · Scegli il nome':'Come ti chiami?';
+    const won=wallet.data.daily.filter(r=>r.won).map(r=>r.id);
+    Array.from($('names').children).forEach((b,i)=>b.classList.toggle('won',daily&&won.includes(i)));
+    $('hint').querySelector('span').textContent=daily?Adventure.goals[Adventure.mission(wallet.data.day)][0]+' · +100 monete':
+      matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare'
+  }
+  $('daily').onclick=()=>{
+    if(mode!=='home')return;
+    daily=!daily;updateProfile();wallet.sync()
+  };
+  $('today').onclick=()=>{rankToday=true;showBoard();wallet.sync()};
+  $('allTime').onclick=()=>{rankToday=false;showBoard();sync()};
   $('ranking').onclick=()=>{
     if(mode!=='home')return;
-    state('ranking');showBoard();sync();
+    rankToday=daily;state('ranking');showBoard();sync();wallet.sync();
     $('back').focus({preventScroll:true})
   };
   function closeRanking(){
@@ -339,6 +457,10 @@
   });
   window.addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(mode==='shop'){
+      if(e.code==='Escape'){e.preventDefault();closeShop()}
+      return
+    }
     if(mode==='ranking'){
       if(e.code==='Escape'){e.preventDefault();closeRanking()}
       return
@@ -354,28 +476,30 @@
       e.preventDefault();action()
     }
   });
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else sync()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else {sync();wallet.sync()}});
   window.addEventListener('pagehide',pause);
   window.addEventListener('storage',e=>{
     if(e.key!==Players.key||!e.newValue)return;
     table=Players.merge(Players.open(storage),table);updateProfile()
   });
-  window.addEventListener('online',sync);
-  window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
+  window.addEventListener('online',()=>{sync();wallet.sync()});
+  window.addEventListener('pageshow',e=>{if(e.persisted){sync();wallet.sync()}});
   setInterval(()=>{
-    if(!document.hidden&&(mode==='over'||mode==='home'||mode==='ranking'||Players.queue(table).length))sync()
+    if(document.hidden)return;
+    const menu=mode==='over'||mode==='home'||mode==='ranking';
+    if(menu||Players.queue(table).length)sync();
+    if(menu||mode==='shop'||wallet.waiting)wallet.sync()
   },8000);
   function resize(){
     View.resize();
     if(mode==='pause'||mode==='ready')View.draw(game,save,mode,t,death,0)
   }
   window.addEventListener('resize',resize);
-  $('hint').querySelector('span').textContent=matchMedia('(pointer:coarse)').matches?'Un tocco per saltare':'Un clic per saltare';
   Players.names.forEach((name,i)=>{
     const b=document.createElement('button');
     b.type='button';b.textContent=name;
     b.onclick=()=>{if(mode==='home')choose(i)};
-    $('names').append(b)
+    $('names').append(b);$('shopName').add(new Option(name,String(i)))
   });
   soundUI();choose(-1);View.wordmark();requestAnimationFrame(frame);
 })();

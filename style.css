@@ -286,3 +286,68 @@ main:not([data-mode=home]) #picker{display:none}
 @media (max-aspect-ratio:3/2) and (orientation:landscape){
   #names button{font-size:2.55vw}
 }
+
+/* Adventure home, daily ranking and wardrobe */
+#daily,#shop,#shopPanel,#tabs,#goal,#mission,[data-mode=shop] :is(header,#actions){display:none}
+[data-mode=home] .row{gap:min(2vw,16px)}
+[data-mode=home] :is(#shop,#daily,#ranking){
+  display:flex;height:min(8.7vh,14vw,76px);min-height:39px;font-size:min(6.1vw,4.7vh,40px);
+  color:white;padding:0 .45em .1em;letter-spacing:.025em;gap:.22em;
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px),0 5px,5px 5px)
+}
+#shop{background:#2061d8;box-shadow:inset 0 4px #50acf6,inset 0 -5px #1f3a90;text-shadow:0 2px #1f3a90}
+#daily{background:#7334ce;box-shadow:inset 0 4px #b471ff,inset 0 -5px #481b86;text-shadow:0 2px #481b86}
+#daily[aria-pressed=true]{background:#058054;box-shadow:inset 0 4px #22c598,inset 0 -5px #045345;text-shadow:0 2px #045345}
+#names .won{background:#9dfabf}
+#hint{font-size:min(5.3vw,3.8vh,29px)}
+#game[data-mode=run]:not(.evolving) #mission:not([hidden]){
+  display:block;position:absolute;bottom:max(2vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  color:var(--ink);background:#fffadc;white-space:nowrap;padding:.12em .65em .17em;
+  border:2px solid var(--ink);border-radius:4px;font-size:min(4.35vw,3.55vh,28px)
+}
+[data-mode=ranking] #tabs{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin-top:.6em}
+#tabs button{background:#d9ecff;padding:.23em 0;border-radius:4px;min-height:32px}
+#tabs button[aria-pressed=true]{color:white;background:#295fc5}
+[data-mode=ranking] #goal:not([hidden]){display:block;color:#542593;text-align:center;margin-top:.4em;font-size:.92em}
+[data-mode=ranking] #results{font-size:min(5.15vw,4.13vh,31px);overflow-y:auto}
+[data-mode=ranking] #board{margin:8px auto 16px}
+[data-mode=shop] #veil{display:block;position:absolute;inset:0;background:#162552ad}
+[data-mode=shop] #shopPanel{display:grid;position:absolute;inset:0;overflow-y:auto;cursor:default;padding:max(8px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))}
+#shopPanel,#shopPanel *,[data-mode=ranking] #results,[data-mode=ranking] #results *{touch-action:pan-y}
+#boutique{margin:auto;width:min(95vw,750px);border:3px solid var(--ink);background:#f6fbff;box-shadow:0 5px var(--ink);
+  font-size:min(5.5vw,3.75vh,29px);border-radius:10px;padding:.62em;text-align:center}
+.storeHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:.45em}
+#shopTitle{font-size:1.55em;text-shadow:none}
+#closeShop{width:1.42em;height:1.42em;min-width:36px;min-height:36px;background:#dfeafa;font-size:1.18em;border-radius:5px}
+#shopName{background:white;border:2px solid var(--ink);border-radius:4px;color:inherit;font:inherit;min-width:45%;padding:.17em}
+#balance{background:#ffe268;box-shadow:inset 0 -3px #efa728;padding:.25em .55em;border-radius:5px;white-space:nowrap}
+#catalog{display:grid;grid-template-columns:repeat(4,1fr);gap:.32em}
+#catalog button{min-width:0;background:#dceeff;flex-direction:column;border:2px solid transparent;border-radius:6px;box-shadow:inset 0 -4px #1724501f;padding:.12em .04em .31em}
+#catalog button.worn{background:#a2f9ce}
+#catalog button[aria-pressed=true]{border-color:#20285a;background:#ffe783;box-shadow:inset 0 -4px #efa728}
+#catalog canvas{width:95%;height:auto;max-height:14vh;object-fit:contain}
+#catalog span{font-size:.84em;display:flex;align-items:center;justify-content:center;line-height:.91;min-height:1.95em}
+#catalog small{font-size:.73em;color:#3b4b72;margin-top:.22em}
+#product{margin:.45em 0;min-height:1.9em;display:grid;place-items:center}
+#buy{background:#e53c1a;box-shadow:inset 0 4px #ff8e43,inset 0 -5px #b02111;color:white;border-radius:5px;
+  min-height:42px;width:100%;padding:.42em .18em;font-size:1.16em}
+#buy:disabled{background:#c9ddec;color:#344770;box-shadow:inset 0 -4px #a4c6de;cursor:default}
+#shopNote{margin:.42em 0 0;font-size:.83em}
+@media (hover:hover){:is(#daily,#shop,#catalog button,#buy):not(:disabled):hover{filter:brightness(1.09)}}
+@media (orientation:portrait){
+  #catalog span{font-size:min(4.35vw,3vh)}
+  #game[data-mode=run] #mission:not([hidden]){bottom:max(4vh,env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:560px){
+  [data-mode=ranking] #results{font-size:3.85vh}
+  [data-mode=ranking] #back{margin-top:.25em;min-height:30px;height:1.65em}
+  #boutique{width:min(96vw,155vh);display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 1em;font-size:4.7vh}
+  .storeHead{margin:0}
+  #catalog{grid-column:span 2}
+  #catalog span{min-height:1em;font-size:.81em}
+  #catalog canvas{max-height:11.5vh}
+  #shopNote{grid-column:span 2;margin:0}
+  #product{margin:0}
+  #game[data-mode=run] #mission:not([hidden]){bottom:.6vh;font-size:3.2vh}
+  [data-mode=home] :is(#shop,#daily,#ranking){height:11vh}
+}

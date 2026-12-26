@@ -9,23 +9,26 @@
   <meta name="description" content="Un tocco per saltare. Conquista 20 scenari, supera gli ostacoli e porta il tuo Nydosauro al livello 40!">
   <meta property="og:title" content="Nydosauro">
   <meta property="og:description" content="20 scenari, 40 evoluzioni. Quanto lontano arriverai?">
-  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=17">
+  <meta property="og:image" content="https://revolutionbusiness.github.io/nydosauro/assets/copertina.jpg?v=18">
   <title>NYDOSAURO</title>
-  <link rel="icon" type="image/png" href="assets/icona.png?v=17">
-  <link rel="apple-touch-icon" href="assets/icona.png?v=17">
+  <link rel="icon" type="image/png" href="assets/icona.png?v=18">
+  <link rel="apple-touch-icon" href="assets/icona.png?v=18">
   <link rel="preload" href="assets/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=17">
-  <script defer src="core.js?v=17"></script>
-  <script defer src="dino.js?v=17"></script>
-  <script defer src="bestiary.js?v=17"></script>
-  <script defer src="scenery.js?v=17"></script>
-  <script defer src="hazards.js?v=17"></script>
-  <script defer src="pixels.js?v=17"></script>
-  <script defer src="landscape.js?v=17"></script>
-  <script defer src="routes.js?v=17"></script>
-  <script defer src="render.js?v=17"></script>
-  <script defer src="players.js?v=17"></script>
-  <script defer src="game.js?v=17"></script>
+  <link rel="stylesheet" href="style.css?v=18">
+  <script defer src="core.js?v=18"></script>
+  <script defer src="adventure.js?v=18"></script>
+  <script defer src="dino.js?v=18"></script>
+  <script defer src="bestiary.js?v=18"></script>
+  <script defer src="scenery.js?v=18"></script>
+  <script defer src="hazards.js?v=18"></script>
+  <script defer src="pixels.js?v=18"></script>
+  <script defer src="landscape.js?v=18"></script>
+  <script defer src="routes.js?v=18"></script>
+  <script defer src="expedition.js?v=18"></script>
+  <script defer src="render.js?v=18"></script>
+  <script defer src="players.js?v=18"></script>
+  <script defer src="vault.js?v=18"></script>
+  <script defer src="game.js?v=18"></script>
 </head>
 <body>
   <main id="game" data-mode="home" aria-label="Nydosauro">
@@ -75,6 +78,7 @@
       <span id="route"></span>
       <span id="speed"><svg viewBox="0 0 16 12" aria-hidden="true"><path fill="currentColor" d="M0 1H4L9 6 4 11H0L5 6ZM7 1H11L16 6 11 11H7L12 6Z"/></svg><span class="sr">Velocità </span><span id="pace"></span></span>
     </div>
+    <span id="mission"></span>
     <span id="raceStatus" class="sr" role="status" aria-live="polite"></span>
     <div id="notice" role="status"><small id="noticeTop"></small><strong id="noticeBig"></strong><span id="noticeSub"></span></div>
     <div id="veil"></div>
@@ -93,9 +97,29 @@
       </div>
       <div id="board">
         <h2 id="boardTitle">Classifica <span id="standing"></span></h2>
+        <div id="tabs">
+          <button id="allTime">Record</button><button id="today">Sfida di oggi</button>
+        </div>
+        <div id="goal"></div>
         <ol id="leaderboard"></ol>
         <div id="network" role="status"></div>
         <button id="back" type="button">INDIETRO</button>
+      </div>
+    </section>
+    <section id="shopPanel" aria-labelledby="shopTitle">
+      <div id="boutique">
+        <div class="storeHead">
+          <h2 id="shopTitle">NEGOZIO</h2>
+          <button type="button" id="closeShop" aria-label="Chiudi negozio">×</button>
+        </div>
+        <div class="storeHead">
+          <select id="shopName" aria-label="Profilo del negozio"></select>
+          <div id="balance"></div>
+        </div>
+        <div id="catalog"></div>
+        <div id="product" role="status"></div>
+        <button type="button" id="buy"></button>
+        <p id="shopNote" role="status"></p>
       </div>
     </section>
     <div id="paused">PAUSA</div>
@@ -109,11 +133,13 @@
       <div id="destination"></div>
       <div class="row">
         <button id="home" class="icon glass" aria-label="Torna al titolo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 14L16 2 30 14 27 17 25 15V29H19V20H13V29H7V15L5 17Z"/></svg></button>
+        <button id="daily" aria-pressed="false">SFIDA</button>
         <button id="ranking" type="button" aria-controls="results">
           <svg class="trophy" viewBox="0 0 16 16" aria-hidden="true">
           <path fill="currentColor" fill-rule="evenodd" d="M3 1H13V2H16V6H15V8H12V9H11V10H9V13H12V15H4V13H7V10H5V9H4V8H1V6H0V2H3ZM1 3V6H2V7H3V3ZM13 3V7H14V6H15V3ZM5 3V6H6V3Z"/>
         </svg><span>CLASSIFICA</span>
         </button>
+        <button id="shop" aria-controls="shopPanel">NEGOZIO</button>
         <button id="play"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 2H9V5H14V8H19V11H24V14H29V22H24V25H19V28H14V31H9V34H4Z"/></svg><span>RIPROVA</span></button>
       </div>
       <div id="hint"><svg viewBox="0 0 26 28" aria-hidden="true"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 6L4 3M11 4V1M15 6L18 3"/><path fill="currentColor" d="M9 18V8C9 5 13 5 13 8V13C14 11 17 12 17 14C19 13 21 14 21 16Q25 16 24 20L22 27H10L3 18Q2 14 6 15Z"/></svg><span>Un tocco per saltare</span></div>

@@ -256,6 +256,17 @@ const Nyd = (() => {
     high:'Via alta',moon:'Gravità lunare',flight:'Volo libero',portal:'Portale segreto',
     jet:'Geyser',cloud:'Nuvola mobile',chain:'Doppio rimbalzo'};
   const span={water:3,spring:2,wind:2,high:3,moon:3,flight:3,portal:4,jet:2,cloud:3,chain:3};
+  function routeAt(stage,arrivals,kind,first){
+    const times=arrivals.slice(first,first+span[kind]);
+    const at=times[0],last=times.at(-1),end=last+.47;
+    const deck=kind==='cloud'?166:182;
+    return {kind,first,times,at,last,end,taken:false,entry:at-.78,
+      pad:at+.32,deck,from:distanceAt(at-.78,stage),
+      to:distanceAt(end,stage),x:distanceAt(at,stage),
+      padX:distanceAt(at+.32,stage),lip:distanceAt(at+.04,stage),
+      secondX:distanceAt(times[1]+.32,stage),bounces:0,
+      edge:distanceAt(last+.13,stage)}
+  }
   function planRoutes(stage,arrivals,rand){
     if(!arrivals.length)return [];
     const routes=[];
@@ -269,15 +280,7 @@ const Nyd = (() => {
         const kind=options.splice(index,1)[0];
         const from=start+target+rand()*.95;
         const first=arrivals.findIndex(t=>t>=from);
-        const times=arrivals.slice(first,first+span[kind]);
-        const at=times[0],last=times.at(-1),end=last+.47;
-        const deck=kind==='cloud'?166:182;
-        routes.push({kind,first,times,at,last,end,taken:false,entry:at-.78,
-          pad:at+.32,deck,from:distanceAt(at-.78,stage),
-          to:distanceAt(end,stage),x:distanceAt(at,stage),
-          padX:distanceAt(at+.32,stage),lip:distanceAt(at+.04,stage),
-          secondX:distanceAt(times[1]+.32,stage),bounces:0,
-          edge:distanceAt(last+.13,stage)})
+        routes.push(routeAt(stage,arrivals,kind,first))
       }
     }
     return routes
@@ -445,7 +448,7 @@ const Nyd = (() => {
       while(this.next<this.pos+5000){
         const stream=this.stream,{stage,epoch,start,cursor,arrivals}=stream;
         const arrival=arrivals[cursor]??stream.endlessAt,f=islands[stage];
-        const zone=this.routes.find(z=>cursor>=z.first&&cursor<z.first+z.times.length);
+        const zone=(stream.zones||this.routes).find(z=>cursor>=z.first&&cursor<z.first+z.times.length);
         const choice=zone?.first===cursor&&(zone.kind==='high'||zone.kind==='cloud'||zone.kind==='portal');
         // Keep special attacks and collapsing bridges outside the bonus stretches.
         if(zone&&cursor===stream.specialAt)stream.specialAt=zone.first+zone.times.length;
@@ -471,6 +474,7 @@ const Nyd = (() => {
           stream.pairs=triple?0:stream.pairs+1;
           stream.groupIn=cursor+2+Math.floor(this.random()*(4.5-2*stage/19))
         }
+        this.prepareObstacle?.(ob,cursor);
         this.placeHill(ob,cursor);
         this.obstacles.push(ob);
         stream.cursor++;
@@ -645,17 +649,17 @@ const Nyd = (() => {
         const touched=ob.group
           ?ob.group.some(p=>Math.abs(dx+p.offset)<p.w+21&&feet<=this.elevation(ob.x+p.offset)+p.h-5)
           :Math.abs(dx)<edge&&feet<=this.elevation(ob.x)+(h?h-5:0);
-        if(touched&&!ob.choice){
+        if((touched&&!ob.choice)||this.upperHit?.(ob,dx)){
           this.collide(ob);
           break;
         }else if(dx < -edge){
           ob.passed=true;if(!ob.choice)this.cleared++;
-          this.report('passed',ob);
+          this.passedObstacle?.(ob);this.report('passed',ob);
         }
       }
       if(this.obstacles[0]?.x < this.pos-1200) this.obstacles.shift();
     }
   }
-  return {forms,paths,routeNames,DURATION,MIDPOINT,TRANSFORM,COUNTDOWN,COAST,CLEAR,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
+  return {forms,paths,routeAt,routeNames,DURATION,MIDPOINT,TRANSFORM,COUNTDOWN,COAST,CLEAR,BRAKE,BASE_SPEED,RATE,islands,profile,Runner,JUMP,height,velocity,distanceAt,sizes,pose};
 })();
 if(typeof module!=='undefined') module.exports=Nyd;
