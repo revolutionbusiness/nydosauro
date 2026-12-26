@@ -1,7 +1,7 @@
 /* The server holds only maxima. Last runs, sound and the upload queue stay on device. */
 const Players=(()=>{
-  const names=['Aldo','Nico','Annalisa','Crystal','Grazia'];
-  const key='nydosauro.players.v16',legacy='nydosauro.score.v1';
+  const names=['Aldo','Nico','Annalisa','Crystal','Grazia','Ezio','Alessandra'];
+  const key='nydosauro.players.v17',previous='nydosauro.players.v16',legacy='nydosauro.score.v1';
   const empty=()=>({m:0,level:0});
   function score(s){
     if(!Number.isSafeInteger(s?.m)||s.m<1||s.m>1e9)return empty();
@@ -20,8 +20,9 @@ const Players=(()=>{
     let table=clean();
     try{
       const data=parse(storage.getItem(key)),old=parse(storage.getItem(legacy));
-      table=clean(data||{sound:old?.sound});
-      // Migrate only audio. Retire the pre-league score once per device.
+      // Keep the five existing records and unsent runs. Old tabs cannot truncate the new list.
+      const prior=data?null:parse(storage.getItem(previous));
+      table=clean(data||(prior&&{sound:prior.sound,rows:prior.rows?.slice?.(0,5)})||{sound:old?.sound});
       if(!data)storage.setItem(key,JSON.stringify(table));
       storage.removeItem(legacy)
     }catch{}

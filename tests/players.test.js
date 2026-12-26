@@ -18,7 +18,7 @@ test('la vecchia partita non viene importata nella classifica nuova',()=>{
   storage.setItem(P.legacy,JSON.stringify({best:{m:445,level:8},sound:false}));
   let table=P.open(storage);
   assert.equal(storage.getItem(P.legacy),null);
-  assert.deepEqual(P.names,['Aldo','Nico','Annalisa','Crystal','Grazia']);
+  assert.deepEqual(P.names,['Aldo','Nico','Annalisa','Crystal','Grazia','Ezio','Alessandra']);
   assert.equal(table.sound,false);
   assert.ok(P.standings(table).every(s=>!s.m&&!s.rank));
   assert.deepEqual(P.queue(table),[]);
@@ -51,9 +51,9 @@ test('due telefoni, cambi di posizione, pari merito e nuovi tentativi da zero',a
   assert.equal(P.standings(a)[1].rank,2);
   run(first,2,30);
   await sync(first);
-  assert.deepEqual(P.standings(await sync(second)).map(r=>r.rank),[1,1,0,0,0]);
+  assert.deepEqual(P.standings(await sync(second)).map(r=>r.rank),[1,1,0,0,0,0,0]);
   run(second,0,20);
-  assert.deepEqual(P.standings(await sync(second)).map(r=>r.rank),[1,1,3,0,0]);
+  assert.deepEqual(P.standings(await sync(second)).map(r=>r.rank),[1,1,3,0,0,0,0]);
   const b=run(second,1,17);
   assert.equal(b.rows[1].best.m,30);
   assert.equal(b.rows[1].last.m,17);
@@ -71,4 +71,23 @@ test('un guasto e una risposta in ritardo non cancellano i risultati in attesa',
   assert.equal(P.open(phone).rows[3].best.m,140);
   const blocked=P.save(null,P.open(null),0,{best:{m:17,level:0},sound:true});
   assert.equal(blocked.rows[0].best.m,17)
+});
+test('i cinque profili esistenti conservano record e invii in attesa con Ezio e Alessandra',async()=>{
+  const storage=device();
+  const prior={sound:false,rows:Array.from({length:5},(_,id)=>({
+    best:{m:30+id,level:0},last:{m:21,level:0},pending:id===4
+  }))};
+  storage.setItem('nydosauro.players.v16',JSON.stringify(prior));
+  const table=P.open(storage);
+  assert.deepEqual(table.rows.slice(0,5),prior.rows);
+  assert.equal(table.sound,false);
+  assert.deepEqual(P.standings(table).slice(5).map(r=>[r.name,r.m]),[['Ezio',0],['Alessandra',0]]);
+  run(storage,5,45);run(storage,6,54);
+  const updated=P.open(storage);
+  assert.deepEqual(P.queue(updated).map(s=>s.id),[4,5,6]);
+  const remote=await P.exchange(updated,'/v17',async()=>({ok:true,json:async()=>({rows:P.standings(updated)})}));
+  const synced=P.reconcile(storage,updated,remote);
+  assert.deepEqual(P.queue(synced),[]);
+  assert.deepEqual(P.standings(synced).slice(0,3).map(r=>r.name),['Alessandra','Ezio','Grazia']);
+  assert.equal(P.open(storage).rows[6].best.m,54)
 });

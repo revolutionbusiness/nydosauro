@@ -1,6 +1,6 @@
 # Nydosauro
 
-[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/?v=16) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
+[Gioca dal browser](https://revolutionbusiness.github.io/nydosauro/?v=17) · [Guarda i dossi e le discese](https://revolutionbusiness.github.io/nydosauro/assets/corsa.mp4) · [Esplora la crescita](https://revolutionbusiness.github.io/nydosauro/evoluzioni.html) · [Dal primo al secondo scenario con START](https://revolutionbusiness.github.io/nydosauro/assets/passaggio.mp4) · [Guarda la prima trasformazione](https://revolutionbusiness.github.io/nydosauro/assets/evoluzione.mp4) · [Anteprima dei pericoli in 63 secondi](https://revolutionbusiness.github.io/nydosauro/assets/pericoli.mp4)
 
 Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mondo corrisponde a due livelli consecutivi. Arrivato al livello 40, puoi continuare a correre per battere il tuo record.
 
@@ -8,7 +8,7 @@ Un cucciolo attraversa venti mondi e cresce fino a diventare un drago. Ogni mond
 
 ## Come si gioca
 
-Scegli il tuo nome tra **Aldo, Nico, Annalisa, Crystal e Grazia**, poi premi **GIOCA**. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il numero grande in alto a destra indica il punteggio. Un metro vale un punto, così puoi confrontarlo con il record delle partite precedenti. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
+Tocca **Aldo, Nico, Annalisa, Crystal, Grazia, Ezio o Alessandra** per iniziare subito la corsa. Il pulsante **CLASSIFICA** ti permette di consultare i record prima della partenza. Per saltare basta un clic o un tocco in qualsiasi punto del percorso. Puoi usare anche Spazio o Freccia su. Il numero grande in alto a destra indica il punteggio. Un metro vale un punto, così puoi confrontarlo con il record delle partite precedenti. Se tocchi negli ultimi 145 millisecondi di un salto, il drago riparte appena tocca terra.
 
 Ogni scenario dura **due minuti di corsa effettiva**. Guadagni 1 XP al secondo. Durante le trasformazioni il cronometro, i metri e gli XP totali rimangono fermi. I tocchi vengono ignorati e non puoi perdere.
 
@@ -24,15 +24,15 @@ La prima collisione conclude la partita. La partita successiva ricomincia dal pr
 
 ## La classifica fra telefoni
 
-Aprite tutti [lo stesso link](https://revolutionbusiness.github.io/nydosauro/?v=16). Al titolo compare il miglior record del gruppo con il drago corrispondente. Quando scegli il tuo nome, vedi il tuo record. A parità di metri e livello, due giocatori occupano lo stesso posto. La versione 16 apre una nuova gara e scarta i record precedenti.
+Aprite tutti [lo stesso link](https://revolutionbusiness.github.io/nydosauro/?v=17). Al titolo compare il miglior record del gruppo con il drago corrispondente. Apri **CLASSIFICA** per vedere il tuo record e il livello del drago, poi premi **INDIETRO** per tornare alla scelta del nome. A parità di metri e livello, due giocatori occupano lo stesso posto. La versione 17 mantiene i record della versione 16.
 
-La classifica si aggiorna automaticamente alla fine della corsa, al ritorno online e ogni otto secondi al titolo e nel riepilogo. Il servizio su Sites conserva il numero del profilo, il miglior punteggio e il livello di ciascun giocatore. Chiunque abbia il link può scegliere uno dei cinque nomi. La scelta è libera e si basa sulla fiducia.
+La classifica si aggiorna automaticamente alla fine della corsa, al ritorno online e ogni otto secondi al titolo e nel riepilogo. Il servizio su Sites conserva il numero del profilo, il miglior punteggio e il livello di ciascun giocatore. Chiunque abbia il link può scegliere uno dei sette nomi. La scelta è libera e si basa sulla fiducia.
 
 L’ultima corsa e l’audio sono salvati sul dispositivo. Se perdi la connessione, il browser conserva i record da inviare e riprova al ritorno della rete o alla successiva apertura dello stesso indirizzo. Se cancelli i dati prima dell’invio, perdi i record ancora in attesa. La versione aperta dal disco o da una copia del sito usa una classifica locale separata.
 
 ## Dieci interazioni con un solo salto
 
-[Guarda le dieci interazioni in un minuto](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=16) · [Ascolta i 20 temi originali](https://revolutionbusiness.github.io/nydosauro/musica.html?v=16)
+[Guarda le dieci interazioni in un minuto](https://revolutionbusiness.github.io/nydosauro/assets/interazioni.mp4?v=17) · [Ascolta i 20 temi originali](https://revolutionbusiness.github.io/nydosauro/musica.html?v=17)
 
 Ogni scenario offre cinque interazioni diverse in ciascun minuto. Il primo tratto speciale arriva entro i primi otto secondi. L’ordine varia a ogni partita. Salta mentre il cursore passa sul verde. Sulla via alta, presso le nuvole e i portali puoi anche proseguire a terra.
 
